@@ -1,5 +1,6 @@
 --!strict
 -- Estado de um jogador e as acoes do ciclo. So o servidor deve chamar as acoes.
+local Climb = require("./Climb")
 local Progression = require("./Progression")
 
 local FloorRun = {}
@@ -74,18 +75,15 @@ function FloorRun.collect(self: FloorRun): boolean
 	return true
 end
 
--- Devolve a forca ganha. Conta tambem os degraus pulados entre duas leituras do servidor.
--- A subida so comeca pelos primeiros degraus: quem acabou de depositar esta no topo, e pisar
--- no ultimo degrau nao pode render a escada inteira.
+-- Devolve a forca ganha
 function FloorRun.stepOn(self: FloorRun, step: number): number
 	local floorRules = self.rules.Floors[self.floor]
-	if step <= self.highestStep or step > floorRules.stepCount then
+	local startWithin = self.rules.Climb.startWithinSteps
+	local steps = Climb.newSteps(self.highestStep, step, floorRules.stepCount, startWithin)
+	if steps == 0 then
 		return 0
 	end
-	if self.highestStep == 0 and step > self.rules.Climb.startWithinSteps then
-		return 0
-	end
-	local gained = (step - self.highestStep) * floorRules.strengthPerStep
+	local gained = steps * floorRules.strengthPerStep
 	self.highestStep = step
 	self.strength += gained
 	return gained

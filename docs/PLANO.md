@@ -123,10 +123,18 @@ Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scrip
 
 **Arquivos**
 - `src/server/FloorService.luau` (editar): identifica o degrau sob o jogador e soma a força.
-- `src/client/Hud.luau` (editar): mostra força e mochila crescendo.
+- `src/client/Hud.luau` (editar): mostra "+força" ao lado da força e destaca o novo tamanho da mochila.
+- `src/shared/Logic/Climb.luau` (novo): acha o degrau sob o personagem e conta os que rendem força.
+- `src/shared/Logic/Route.luau` (novo): pontos da trilha até a escada.
+- `src/shared/Boxes.luau` e `src/client/ClientMap.luau` (novos): medidas das peças do mapa.
+- `src/client/ClimbView.luau` (novo): acende o degrau que rende força, com um som que sobe de tom até o topo.
+- `src/client/GuideView.luau` (novo): trilha e seta até a escada, a partir do instante em que a mochila enche. Na escada, a seta passa para o detonador. Some ao depositar.
+- `src/client/Sounds.luau` (substitui `PickupSound.luau`): todos os sons provisórios.
 
 **Testes**
 - `tests/floor_run.luau`, da etapa 1, já cobre degraus pulados e o começo da subida.
+- `tests/climb.luau`: acha o degrau certo; embaixo ou ao lado da escada não conta.
+- `tests/route.luau`: a trilha segue os trechos e acaba na escada.
 
 **Como você confere**
 1. Suba os 50 degraus: a força vai a 50 e a mochila a 39.
@@ -138,7 +146,9 @@ Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scrip
 **Arquivos**
 - `src/server/FloorService.luau` (editar): entrar na área do detonador com carga a deposita e detona na hora.
 - `src/client/CeilingView.luau` (novo): mostra o estágio do jogador e passa pelos cruzados em sequência, 0,4 s cada.
-- `src/client/Effects.luau` (novo): explosão parcial, com tamanho conforme a carga, e versão reduzida para os outros jogadores. Inclui um som provisório da biblioteca da Roblox.
+- `src/client/Effects.luau` (novo): explosão parcial, com tamanho conforme a carga, e versão reduzida para os outros jogadores. Usa um som provisório que já vem com o Roblox.
+- `src/client/DepositShow.luau` (novo): a carga sobe do detonador, explode no teto e o estágio muda logo em seguida.
+- `src/client/BlastCamera.luau` (novo): mostra o teto por cerca de 2,5 segundos e devolve a câmera ao jogador, que sobe a escada de costas para ele.
 - `src/client/CameraShake.luau` (novo): tremor leve de câmera, que cresce com a explosão e é mais forte na final.
 - `src/client/Hud.luau` (editar): barra de porcentagem do teto e botão para desligar o tremor. O tremor também começa desligado para quem usa a opção de reduzir movimento da Roblox.
 - `src/shared/Data/Config.luau` (editar): som, volume, força e duração do tremor.

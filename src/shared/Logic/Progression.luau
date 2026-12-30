@@ -12,6 +12,8 @@ export type SpeedRules = {
 }
 export type BackpackRules = { read base: number, read perRootOfStrength: number }
 
+export type BlastRules = { read minScale: number, read maxScale: number, read fullAmount: number }
+
 -- Ganho rapido nos primeiros explosivos, somado a um ganho longo ate o ultimo andar.
 function Progression.speed(rules: SpeedRules, collected: number): number
 	local quick = rules.quickGain * (1 - math.exp(-collected / rules.quickScale))
@@ -48,6 +50,12 @@ function Progression.crossedStages(stages: { number }, before: number, after: nu
 		end
 	end
 	return crossed
+end
+
+-- Tamanho da explosao parcial. A raiz faz diferenca ja nas cargas pequenas do andar 1.
+function Progression.blastScale(rules: BlastRules, amount: number): number
+	local ratio = math.sqrt(math.clamp(amount / rules.fullAmount, 0, 1))
+	return rules.minScale + (rules.maxScale - rules.minScale) * ratio
 end
 
 return Progression

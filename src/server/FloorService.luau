@@ -4,6 +4,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Boxes = require(ReplicatedStorage.Shared.Boxes)
+local Climb = require(ReplicatedStorage.Shared.Logic.Climb)
 local Config = require(ReplicatedStorage.Shared.Data.Config)
 local FloorMap = require(script.Parent.FloorMap)
 local FloorRun = require(ReplicatedStorage.Shared.Logic.FloorRun)
@@ -31,6 +33,8 @@ function FloorService.start(map: FloorMap.FloorMap)
 	local random = Random.new()
 	local sessions: { [Player]: Session } = {}
 
+	local stepBoxes = Boxes.ofParts(map.steps)
+	local detonatorBox = Boxes.ofPart(map.detonator)
 	local center, size = map.explosiveArea.Position, map.explosiveArea.Size
 	local groundY = center.Y - size.Y / 2
 	local area: Spawner.Area = {
@@ -50,6 +54,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 			speed = run:speed(),
 			strength = run.strength,
 			percent = run:percent(),
+			highestStep = run.highestStep,
 		}
 	end
 
@@ -87,20 +92,49 @@ function FloorService.start(map: FloorMap.FloorMap)
 		end
 	end
 
-	local function collectNearby(
-		player: Player,
-		session: Session,
-		now: number,
-		update: Remotes.FloorUpdate
-	)
+	-- Posicao do personagem vivo, ou nil
+	local function positionOf(player: Player): Vector3?
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if humanoid == nil or humanoid.Health <= 0 or root == nil or not root:IsA("BasePart") then
-			session.lastPoint = nil
-			return
+			return nil
 		end
-		local position = root.Position
+		return root.Position
+	end
+
+	local function climb(session: Session, position: Vector3): boolean
+		local maxHeight = Config.Climb.maxHeight
+		local step = Climb.stepAt(stepBoxes, position.X, position.Y, position.Z, maxHeight)
+		return session.run:stepOn(step) > 0
+	end
+
+	-- Entrar na area do detonador com carga a detona na hora
+	local function detonate(player: Player, session: Session, position: Vector3): FloorRun.Deposit?
+		local maxHeight = Config.Climb.maxHeight
+		if not Climb.isAbove(detonatorBox, position.X, position.Y, position.Z, maxHeight) then
+			return nil
+		end
+		local result = session.run:deposit()
+		if result then
+			for other in sessions do
+				if other ~= player then
+					local update: Remotes.FloorUpdate =
+						{ spawned = {}, collected = {}, otherBlast = result.amount }
+					remote:FireClient(other, update)
+				end
+			end
+		end
+		return result
+	end
+
+	local function collectNearby(
+		player: Player,
+		session: Session,
+		position: Vector3,
+		now: number,
+		update: Remotes.FloorUpdate
+	)
 		local current = { x = position.X, z = position.Z }
 		local start = Proximity.pathStart(session.lastPoint, current, rules.maxPathPerRead)
 		session.lastPoint = current
@@ -170,13 +204,23 @@ function FloorService.start(map: FloorMap.FloorMap)
 		local now = os.clock()
 		for player, session in sessions do
 			local update: Remotes.FloorUpdate = { spawned = {}, collected = {} }
-			collectNearby(player, session, now, update)
+			local position = positionOf(player)
+			local climbed = false
+			if position then
+				climbed = climb(session, position)
+				collectNearby(player, session, position, now, update)
+				update.deposit = detonate(player, session, position)
+			else
+				session.lastPoint = nil
+			end
 			respawnDue(session, now, update)
 			if #update.collected > 0 then
-				update.state = stateOf(session.run)
 				applySpeed(player, session)
 			end
-			if #update.collected > 0 or #update.spawned > 0 then
+			if #update.collected > 0 or climbed or update.deposit then
+				update.state = stateOf(session.run)
+			end
+			if update.state or #update.spawned > 0 then
 				remote:FireClient(player, update)
 			end
 		end

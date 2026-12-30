@@ -12,10 +12,14 @@ local Texts = require(ReplicatedStorage.Shared.Data.Texts)
 local Hud = {}
 
 local feedback = Config.PickupFeedback
+local highlightSeconds = Config.StepFeedback.highlightSeconds
 local BACKGROUND = Color3.fromRGB(24, 26, 38)
 local FILL = Color3.fromRGB(0, 140, 255)
 local FILL_FULL = Color3.fromRGB(255, 120, 0)
+local CEILING = Color3.fromRGB(255, 190, 0)
 local NOTICE = Color3.fromRGB(190, 60, 0)
+local HIGHLIGHT = "FFE14D"
+local GAIN = "7CFF8A"
 local FONT = Font.fromEnum(Enum.Font.BuilderSansBold)
 
 local bar: Frame
@@ -26,7 +30,14 @@ local speedLabel: TextLabel
 local strengthLabel: TextLabel
 local ceilingLabel: TextLabel
 local notice: TextLabel
+local ceilingFill: Frame
 local noticeEndsAt = 0
+-- Ganho de forca da subida atual e destaque do novo tamanho da mochila
+local lastStrength = 0
+local strengthGain = 0
+local strengthGainEndsAt = 0
+local lastBackpack = 0
+local backpackHighlightEndsAt = 0
 
 local function corner(parent: GuiObject, radius: number)
 	local item = Instance.new("UICorner")
@@ -52,15 +63,77 @@ local function label(name: string, textSize: number, parent: Instance): TextLabe
 	return item
 end
 
-local function statLabel(name: string, order: number, parent: Instance): TextLabel
+local function statLabel(name: string, order: number, width: number, parent: Instance): TextLabel
 	local item = label(name, 18, parent)
-	item.AutomaticSize = Enum.AutomaticSize.X
-	item.Size = UDim2.fromScale(0, 1)
+	-- Largura fixa, para a linha nao tremer quando os numeros mudam
+	item.Size = UDim2.fromScale(width, 1)
+	item.RichText = true
 	item.LayoutOrder = order
 	return item
 end
 
-function Hud.start()
+-- Barra do teto, com uma marca em cada estagio
+local function addCeilingBar(parent: Instance)
+	local track = Instance.new("Frame")
+	track.Name = "CeilingBar"
+	track.LayoutOrder = 3
+	track.Size = UDim2.new(1, 0, 0, 10)
+	track.BackgroundColor3 = BACKGROUND
+	track.BackgroundTransparency = 0.15
+	track.Parent = parent
+	limitWidth(track, 350)
+	corner(track, 5)
+	ceilingFill = Instance.new("Frame")
+	ceilingFill.Name = "Fill"
+	ceilingFill.Size = UDim2.fromScale(0, 1)
+	ceilingFill.BackgroundColor3 = CEILING
+	ceilingFill.Parent = track
+	corner(ceilingFill, 5)
+	for _, stage in Config.Ceiling.stages do
+		if stage < 100 then
+			local mark = Instance.new("Frame")
+			mark.Name = `Mark{stage}`
+			mark.AnchorPoint = Vector2.new(0.5, 0)
+			mark.Position = UDim2.fromScale(stage / 100, 0)
+			mark.Size = UDim2.new(0, 2, 1, 0)
+			mark.BackgroundColor3 = Color3.new(1, 1, 1)
+			mark.BorderSizePixel = 0
+			mark.ZIndex = 2
+			mark.Parent = track
+		end
+	end
+end
+
+-- Na barra do topo, ao lado dos botoes do Roblox: longe dos avisos e dos controles de toque
+local function addShakeButton(isOn: () -> boolean, setOn: (boolean) -> ())
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "TopBar"
+	gui.ResetOnSpawn = false
+	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local button = Instance.new("TextButton")
+	button.Name = "ShakeButton"
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = UDim2.new(1, -8, 0.5, 0)
+	button.Size = UDim2.fromOffset(130, 34)
+	button.BackgroundColor3 = BACKGROUND
+	button.BackgroundTransparency = 0.35
+	button.FontFace = FONT
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.TextSize = 14
+	button.Parent = gui
+	corner(button, 10)
+	local function refresh()
+		button.Text = if isOn() then Texts.Hud.shakeOn else Texts.Hud.shakeOff
+	end
+	button.Activated:Connect(function()
+		setOn(not isOn())
+		refresh()
+	end)
+	refresh()
+end
+
+function Hud.start(isShakeOn: () -> boolean, setShakeOn: (boolean) -> ())
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
@@ -101,6 +174,7 @@ function Hud.start()
 	backpackLabel = label("Label", 24, bar)
 	backpackLabel.Size = UDim2.fromScale(1, 1)
 	backpackLabel.ZIndex = 2
+	backpackLabel.RichText = true
 	pulse = Instance.new("UIScale")
 	pulse.Parent = bar
 
@@ -115,15 +189,17 @@ function Hud.start()
 	corner(stats, 10)
 	local row = Instance.new("UIListLayout")
 	row.FillDirection = Enum.FillDirection.Horizontal
-	row.HorizontalFlex = Enum.UIFlexAlignment.SpaceEvenly
 	row.SortOrder = Enum.SortOrder.LayoutOrder
 	row.Parent = stats
-	speedLabel = statLabel("Speed", 1, stats)
-	strengthLabel = statLabel("Strength", 2, stats)
-	ceilingLabel = statLabel("Ceiling", 3, stats)
+	speedLabel = statLabel("Speed", 1, 0.34, stats)
+	strengthLabel = statLabel("Strength", 2, 0.38, stats)
+	ceilingLabel = statLabel("Ceiling", 3, 0.28, stats)
+
+	addCeilingBar(column)
+	addShakeButton(isShakeOn, setShakeOn)
 
 	notice = label("Notice", 18, column)
-	notice.LayoutOrder = 3
+	notice.LayoutOrder = 4
 	notice.Size = UDim2.fromScale(1, 0)
 	notice.AutomaticSize = Enum.AutomaticSize.Y
 	notice.BackgroundColor3 = NOTICE
@@ -141,17 +217,49 @@ function Hud.start()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
+local function colored(text: string, color: string): string
+	return `<font color="#{color}">{text}</font>`
+end
+
+local function trackGains(state: Remotes.RunState)
+	local now = os.clock()
+	if state.strength > lastStrength then
+		if now >= strengthGainEndsAt then
+			strengthGain = 0
+		end
+		strengthGain += state.strength - lastStrength
+		strengthGainEndsAt = now + highlightSeconds
+	end
+	lastStrength = state.strength
+	if lastBackpack > 0 and state.backpack > lastBackpack then
+		backpackHighlightEndsAt = now + highlightSeconds
+		Hud.pulseBackpack()
+	end
+	lastBackpack = state.backpack
+end
+
 -- `load` pode incluir coletas ainda nao confirmadas, para o numero acompanhar o pulso
-function Hud.show(state: Remotes.RunState, load: number)
+-- `percent` so muda no instante da explosao, um pouco depois do servidor
+function Hud.show(state: Remotes.RunState, load: number, percent: number)
+	trackGains(state)
+	local now = os.clock()
 	local ratio = math.clamp(load / state.backpack, 0, 1)
 	fill.Size = UDim2.fromScale(ratio, 1)
 	fill.BackgroundColor3 = if ratio >= 1 then FILL_FULL else FILL
-	backpackLabel.Text =
-		TextFormat.fill(Texts.Hud.backpack, { atual = load, maximo = state.backpack })
+	local size = tostring(state.backpack)
+	if now < backpackHighlightEndsAt then
+		size = colored(`<font size="30">{size}</font>`, HIGHLIGHT)
+	end
+	backpackLabel.Text = TextFormat.fill(Texts.Hud.backpack, { atual = load, maximo = size })
 	speedLabel.Text = TextFormat.fill(Texts.Hud.speed, { valor = math.round(state.speed) })
-	strengthLabel.Text = TextFormat.fill(Texts.Hud.strength, { valor = state.strength })
-	ceilingLabel.Text =
-		TextFormat.fill(Texts.Hud.ceiling, { porcentagem = math.floor(state.percent) })
+	local strength = TextFormat.fill(Texts.Hud.strength, { valor = state.strength })
+	if now < strengthGainEndsAt then
+		local gain = TextFormat.fill(Texts.Hud.strengthGain, { valor = strengthGain })
+		strength ..= " " .. colored(gain, GAIN)
+	end
+	strengthLabel.Text = strength
+	ceilingLabel.Text = TextFormat.fill(Texts.Hud.ceiling, { porcentagem = math.floor(percent) })
+	ceilingFill.Size = UDim2.fromScale(percent / 100, 1)
 end
 
 function Hud.pulseBackpack()

@@ -26,6 +26,8 @@ return table.freeze({
 	Climb = table.freeze({
 		-- Uma subida nova so comeca ao pisar em um destes primeiros degraus
 		startWithinSteps = 3,
+		-- Altura maxima do centro do personagem acima do degrau ou do detonador
+		maxHeight = 8,
 	}),
 
 	-- Um item por andar. Esta versao tem so o andar 1.
@@ -70,13 +72,58 @@ return table.freeze({
 		hudPulseScale = 1.2,
 		hudPulseSeconds = 0.25,
 		noticeSeconds = 2.5,
-		-- Som provisorio que ja vem com o Roblox. O tom sobe em coletas seguidas.
-		sound = "rbxasset://sounds/electronicpingshort.wav",
-		volume = 0.35,
-		basePitch = 1.4,
-		pitchStep = 0.06,
-		maxPitchSteps = 10,
-		streakSeconds = 0.8,
+	}),
+
+	-- Degrau que rende forca acende e fica colorido ate o deposito. Matiz de 0 a 1.
+	StepFeedback = table.freeze({
+		lightSeconds = 0.35,
+		bottomHue = 0.55,
+		topHue = 0.12,
+		saturation = 0.85,
+		-- Brilho discreto: comeca um pouco mais claro e baixa, sem piscar em branco
+		flashValue = 0.75,
+		litValue = 0.4,
+		-- Quanto tempo "+forca" e o novo tamanho da mochila ficam em destaque
+		highlightSeconds = 1.5,
+	}),
+
+	-- Trilha e seta ate a escada, com a mochila cheia
+	Guide = table.freeze({
+		color = "FFD500",
+		chevronCount = 10,
+		spacing = 5,
+		flowSpeed = 9,
+		height = 0.3,
+		arrowHeight = 6,
+		-- A seta encolhe de perto, para nao tapar a tela; tamanho cheio a partir desta distancia
+		arrowFullSizeDistance = 60,
+		arrowMinScale = 0.3,
+		bouncesPerSecond = 1.2,
+		startDistance = 4,
+		cornerDistance = 14,
+		onStairsHeight = 5,
+	}),
+
+	-- Sons provisorios
+	Sounds = table.freeze({
+		pickup = table.freeze({
+			asset = "rbxasset://sounds/electronicpingshort.wav",
+			volume = 0.35,
+			basePitch = 1.4,
+			pitchStep = 0.06,
+			maxPitchSteps = 10,
+			streakSeconds = 0.8,
+		}),
+		step = table.freeze({
+			asset = "rbxasset://sounds/electronicpingshort.wav",
+			volume = 0.2,
+			bottomPitch = 0.7,
+			topPitch = 2.1,
+		}),
+		launch = table.freeze({ asset = "rbxasset://sounds/swoosh.wav", volume = 0.6, pitch = 0.8 }),
+		-- Cargas maiores soam mais graves
+		blast = table.freeze({ asset = "rbxasset://sounds/collide.wav", volume = 1, pitch = 0.75 }),
+		crack = table.freeze({ asset = "rbxasset://sounds/hit.wav", volume = 0.6, pitch = 0.7 }),
 	}),
 
 	-- Cores em hexadecimal, para este arquivo tambem abrir nos testes fora do Studio
@@ -87,6 +134,44 @@ return table.freeze({
 		crackerFuse = "FF8A00",
 		paintBody = "E600C8",
 		paintCap = "00D5FF",
+	}),
+
+	-- Explosao parcial, so no cliente
+	Blast = table.freeze({
+		-- Tamanho conforme a carga, de minScale ate maxScale com fullAmount explosivos
+		minScale = 0.7,
+		maxScale = 1.6,
+		fullAmount = 250,
+		colors = table.freeze({ "FF2D2D", "FF8A00", "FFD500", "00B84A", "00A2FF", "E600C8" }),
+		launchSeconds = 0.5,
+		launchCount = 6,
+		launchSpread = 6,
+		-- Clarao curto e pequeno no meio; as cores ficam nas bolas que se abrem em volta
+		flashSeconds = 0.2,
+		flashSize = 14,
+		burstSeconds = 0.6,
+		burstSize = 15,
+		burstSpread = 17,
+		lightBrightness = 2,
+		sparksPerColor = 30,
+		puffsPerColor = 8,
+		chunkCount = 12,
+		beforeStageSeconds = 0.3,
+		admireSeconds = 0.9,
+		shakeDegrees = 1.6,
+		shakeSeconds = 0.6,
+		stageShakeDegrees = 0.6,
+		stageShakeSeconds = 0.3,
+		-- Como os outros jogadores percebem a explosao
+		otherScale = 0.45,
+		otherVolume = 0.3,
+	}),
+
+	-- De onde se ve o teto na explosao: parte do caminho ate o centro dele, e mais abaixo
+	BlastCamera = table.freeze({
+		moveSeconds = 0.35,
+		towardCeiling = 0.3,
+		belowCeiling = 45,
 	}),
 
 	SpawnCamera = table.freeze({

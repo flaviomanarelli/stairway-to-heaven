@@ -11,12 +11,22 @@ export type RunState = {
 	speed: number,
 	strength: number,
 	percent: number,
+	highestStep: number,
+}
+export type DepositResult = {
+	amount: number,
+	percent: number,
+	crossedStages: { number },
+	finished: boolean,
 }
 -- Tudo o que mudou em uma leitura vai junto, para a tela nunca mostrar metade da mudanca
 export type FloorUpdate = {
 	state: RunState?,
 	spawned: { { id: number, position: Vector3 } },
 	collected: { number },
+	deposit: DepositResult?,
+	-- Carga detonada por outro jogador
+	otherBlast: number?,
 }
 
 function Remotes.floorUpdate(): RemoteEvent

@@ -48,6 +48,18 @@ return {
 		end
 		assert(Progression.percent(150, 100) == 100)
 	end,
+	["explosao cresce com a carga, entre o minimo e o maximo"] = function()
+		local rules = Config.Blast
+		local previous = Progression.blastScale(rules, 0)
+		assert(previous == rules.minScale)
+		for _, amount in { 1, 25, 39, 133, 250 } do
+			local scale = Progression.blastScale(rules, amount)
+			assert(scale > previous)
+			previous = scale
+		end
+		near(previous, rules.maxScale)
+		near(Progression.blastScale(rules, 9999), rules.maxScale)
+	end,
 	["estagios cruzados saem em ordem, sem repetir"] = function()
 		same(Progression.crossedStages(stages, 0, 25), { 20 })
 		same(Progression.crossedStages(stages, 25, 64), { 50 })
