@@ -1,0 +1,25 @@
+# Publica no jogo de TESTE, por clique manual. So use quando o mapa inteiro vier do Git:
+# este arquivo substitui o place, e o que existir apenas no Studio some.
+name: Publicar no jogo de teste
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: teste
+    steps:
+      - uses: actions/checkout@v7
+      - uses: CompeyDev/setup-rokit@v0.2.2
+      - run: wally install
+      - run: lune run check
+      - name: Publicar
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          PLACE_ID: ${{ vars.TEST_PLACE_ID }}
+        run: |
+          curl --fail-with-body --request PATCH \
+            "https://apis.roblox.com/assets/v1/assets/$PLACE_ID" \
+            --header "x-api-key: $ROBLOX_API_KEY" \
+            --form "request={\"assetId\": $PLACE_ID, \"assetType\": \"Place\", \"published\": true}" \
+            --form "fileContent=@build/jogo.rbxl;type=application/octet-stream"

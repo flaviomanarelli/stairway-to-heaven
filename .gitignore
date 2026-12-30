@@ -1,0 +1,11 @@
+Packages/
+ServerPackages/
+build/
+sourcemap.json
+globalTypes.d.luau
+*.rbxl
+*.rbxlx
+*.lock
+!wally.lock
+.env
+.DS_Store

@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": ["Bash(lune run *)", "Bash(git status)", "Bash(git diff *)"],
+    "ask": [
+      "Bash(git push *)",
+      "mcp__Roblox_Studio__execute_luau",
+      "mcp__Roblox_Studio__open_cloud_invoke",
+      "mcp__Roblox_Studio__insert_asset"
+    ],
+    "deny": ["Read(./.env)"]
+  }
+}
