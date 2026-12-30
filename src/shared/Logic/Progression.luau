@@ -3,14 +3,14 @@
 local Progression = {}
 
 export type SpeedRules = {
-	base: number,
-	quickGain: number,
-	quickScale: number,
-	longGain: number,
-	longScale: number,
-	max: number,
+	read base: number,
+	read quickGain: number,
+	read quickScale: number,
+	read longGain: number,
+	read longScale: number,
+	read max: number,
 }
-export type BackpackRules = { base: number, perRootOfStrength: number }
+export type BackpackRules = { read base: number, read perRootOfStrength: number }
 
 -- Ganho rapido nos primeiros explosivos, somado a um ganho longo ate o ultimo andar.
 function Progression.speed(rules: SpeedRules, collected: number): number

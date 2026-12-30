@@ -97,15 +97,24 @@ Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scrip
 - `src/server/init.server.luau` (editar): inicia o serviço e cria os RemoteEvents.
 - `src/client/ExplosivesView.luau` (novo): desenha e anima os explosivos do jogador.
 - `src/client/Hud.luau` (novo): mochila, velocidade, força, porcentagem do teto e aviso de mochila cheia.
+- `src/client/PickupSound.luau` (novo): som leve provisório, já incluído no Roblox.
+- `src/client/SpawnCamera.luau` (novo): ao nascer, põe a câmera atrás do personagem, virada para os explosivos.
 - `src/client/init.client.luau` (editar): liga os módulos visuais.
+- `src/shared/Remotes.luau` (novo): cria no servidor e encontra no cliente o evento do servidor para o cliente.
+- `src/shared/Logic/TextFormat.luau` (novo): preenche os trechos `{assim}` dos textos.
+
+**Resposta da coleta**
+- Imediata no cliente: o explosivo dá um salto curto e some, toca um som e a mochila na tela pulsa. Se o servidor não confirmar em 1 segundo, o explosivo volta. Quem decide continua sendo o servidor.
+- Explosivos em cores fortes e três formas simples: foguete, bombinha e bomba de tinta.
 
 **Testes**
 - `tests/spawner.luau`: posições dentro da área, espaçamento respeitado, quantidade certa, nunca acima de 150; o recolhido reaparece em outro ponto.
 - `tests/proximity.luau`: recolhe o que está no caminho a 48 studs/s; recusa fora do raio; funciona parado.
 - `tests/rate_limiter.luau` (ampliar): com os números da coleta, aceita a corrida mais rápida possível e recusa o excesso.
+- `tests/text_format.luau`: preenche os trechos e mantém os desconhecidos.
 
 **Como você confere**
-1. Aperte Play e corra pelos explosivos: eles somem, a mochila sobe até 25 e a velocidade vai de 16 a cerca de 20.
+1. Aperte Play e corra pelos explosivos: eles somem, a mochila sobe até 25 e a velocidade vai de 16 a cerca de 20. Cada um salta, faz som e dá um pulso na mochila.
 2. Com a mochila cheia, passe por outro: ele continua no chão e aparece o aviso.
 3. Teste com 2 jogadores em *Test > Clients and Servers*: cada um vê e recolhe só os seus.
 4. No emulador de celular do Studio, em pé e deitado: a interface é legível, e nada cobre o direcional nem o botão de pulo.

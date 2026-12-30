@@ -5,13 +5,13 @@ local Progression = require("./Progression")
 local FloorRun = {}
 FloorRun.__index = FloorRun
 
-export type FloorRules = { goal: number, stepCount: number, strengthPerStep: number }
+export type FloorRules = { read goal: number, read stepCount: number, read strengthPerStep: number }
 export type Rules = {
-	Speed: Progression.SpeedRules,
-	Backpack: Progression.BackpackRules,
-	Climb: { startWithinSteps: number },
-	Ceiling: { stages: { number } },
-	Floors: { FloorRules },
+	read Speed: Progression.SpeedRules,
+	read Backpack: Progression.BackpackRules,
+	read Climb: { read startWithinSteps: number },
+	read Ceiling: { read stages: { number } },
+	read Floors: { FloorRules },
 }
 export type Deposit = {
 	amount: number,

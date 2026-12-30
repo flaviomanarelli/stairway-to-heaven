@@ -1,3 +1,4 @@
+local Config = require("../src/shared/Data/Config")
 local RateLimiter = require("../src/shared/Logic/RateLimiter")
 
 return {
@@ -12,6 +13,18 @@ return {
 		assert(limiter:allow(1, 0))
 		assert(not limiter:allow(1, 0.9))
 		assert(limiter:allow(1, 1))
+	end,
+	["coleta: aceita a corrida mais rapida e recusa o excesso"] = function()
+		local rules = Config.Explosives
+		local limiter = RateLimiter.new(rules.maxPickupsPerSecond, 1)
+		-- Pior caso: duas fileiras coladas de explosivos, na velocidade maxima
+		local rows = math.floor(rules.pickupRadius * 2 / rules.spacing) + 1
+		local fastest = math.ceil(Config.Speed.max / rules.spacing) * rows
+		for index = 1, rules.maxPickupsPerSecond do
+			assert(limiter:allow(1, index / 100))
+		end
+		assert(fastest <= rules.maxPickupsPerSecond, `corrida honesta pega {fastest} por segundo`)
+		assert(not limiter:allow(1, 0.5))
 	end,
 	["um jogador nao afeta o outro"] = function()
 		local limiter = RateLimiter.new(1, 1)
