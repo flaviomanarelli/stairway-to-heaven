@@ -1,5 +1,5 @@
 {
-  "name": "meu-jogo",
+  "name": "nome-do-jogo",
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {

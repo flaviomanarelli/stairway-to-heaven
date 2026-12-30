@@ -1,5 +1,5 @@
 [package]
-name = "seu-estudio/meu-jogo"
+name = "seu-estudio/nome-do-jogo"
 version = "0.1.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
