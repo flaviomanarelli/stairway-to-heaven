@@ -51,6 +51,7 @@ Concept versão 3, de 30 de dezembro de 2026. Itens com **[confirmar]** são pro
 ### Detonador e explosões parciais
 - Recebe toda a carga da mochila de uma vez e a detona na hora.
 - O tamanho da explosão parcial acompanha a quantidade de explosivos entregue.
+- Toda explosão tem som e um tremor leve de câmera, mais fortes na final. O jogador pode desligar o tremor.
 - O dano do teto segue a porcentagem da meta, não o número de viagens. O número de viagens varia com a mochila.
 - O dano é permanente: o que foi depositado está seguro, e o teto nunca se conserta.
 - Ao chegar a 100%, o servidor libera o próximo andar e zera o depósito na mesma operação. A contagem de 3 segundos até a explosão final é só visual: quem sair durante ela não perde o andar.
@@ -82,7 +83,7 @@ A graça está no risco: levar mais carga em uma viagem é mais rápido, mas há
 ### Regras de segurança
 - O servidor decide coleta, força, mochila, depósito, explosão e andar.
 - O servidor sorteia as posições dos explosivos e das minas de cada jogador e confere distância e frequência de cada coleta.
-- O servidor confere a velocidade: movimento acima do possível não rende coleta, degrau nem depósito, e o jogador volta à última posição válida. A folga para conexão ruim fica em `src/shared/Data`.
+- **Obrigatório antes de abrir ao público, fora da menor versão jogável:** o servidor confere a velocidade. Movimento acima do possível não rende coleta, degrau nem depósito, e o jogador volta à última posição válida.
 - O Server Authority da Roblox não é usado por enquanto. Reavaliar antes de criar placar ou trocas.
 - O cliente só mostra objetos, efeitos e interface.
 
@@ -137,6 +138,10 @@ Fora da primeira versão. Ideias: rastros e efeitos de explosão visuais, mochil
 
 Uma torre única, com escada, escorregador, detonador e teto em cada andar. Cores fortes e formas simples.
 
+**Textos:** em português, todos em `src/shared/Data/Texts.luau`.
+
+**Celular:** interface legível e nenhum botão cobrindo os controles de toque.
+
 **Temas:** 1 Canteiro de obras, 2 Fábrica de doces, 3 Selva, 4 Fundo do mar, 5 Deserto, 6 Gelo, 7 Vulcão, 8 Nuvens de tempestade, 9 Espaço, 10 Portões do céu.
 
 **Explosivos:** foguetes, bombinhas e bombas de tinta coloridas, combinando com o tema do andar.
@@ -172,4 +177,5 @@ Adiadas na versão 3. Não programar sem nova decisão.
 - **Última viagem fraca:** do andar 5 em diante, a explosão final usa só a sobra da meta (18 explosivos no andar 5). Ideia: ajustar as metas.
 - **Motivo para voltar amanhã:** o jogo simulado dura cerca de 29 minutos e nada vem depois do andar 10. Ideia: decidir o renascimento antes de fazer os andares 4 a 10.
 - **Força ao sair e entrar:** os degraus já usados na subida não são salvos, então sair e entrar os rearma sem depósito. Ideia: salvar se a subida já foi usada. Decidir junto com os dados salvos.
+- **Checagem de velocidade:** adiada na menor versão jogável, mas obrigatória antes de abrir ao público.
 - **Server Authority:** recusado por enquanto. Reavaliar antes de placar ou trocas.
