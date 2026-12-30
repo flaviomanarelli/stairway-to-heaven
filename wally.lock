@@ -8,6 +8,6 @@ version = "1.0.3"
 dependencies = []
 
 [[package]]
-name = "seu-estudio/nome-do-jogo"
+name = "seu-estudio/stairway-to-heaven"
 version = "0.1.0"
 dependencies = [["ProfileStore", "lm-loleris/profilestore@1.0.3"]]
