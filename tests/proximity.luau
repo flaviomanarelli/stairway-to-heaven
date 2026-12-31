@@ -1,16 +1,16 @@
 local Config = require("../src/shared/Data/Config")
 local Proximity = require("../src/shared/Logic/Proximity")
 
-local radius = Config.Explosives.pickupRadius
-local maxPath = Config.Explosives.maxPathPerRead
+local radius = Config.Fruits.pickupRadius
+local maxPath = Config.Fruits.maxPathPerRead
 
 local function at(x: number, z: number)
 	return { x = x, z = z }
 end
 
 return {
-	["recolhe no meio do caminho a 48 studs por segundo"] = function()
-		local step = Config.Speed.max / Config.ServerReadsPerSecond
+	["recolhe no meio do caminho na velocidade do jogo"] = function()
+		local step = Config.WalkSpeed / Config.ServerReadsPerSecond
 		local from, to = at(0, 0), at(step, 0)
 		assert(Proximity.pathStart(from, to, maxPath) == from)
 		assert(Proximity.distanceToPath(at(step / 2, radius - 0.1), from, to) <= radius)

@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Data.Config)
 local Finale = require(ReplicatedStorage.Shared.Logic.Finale)
 local FloorMap = require(script.Parent.FloorMap)
 local FloorRun = require(ReplicatedStorage.Shared.Logic.FloorRun)
+local Fruits = require(ReplicatedStorage.Shared.Logic.Fruits)
 local Proximity = require(ReplicatedStorage.Shared.Logic.Proximity)
 local RateLimiter = require(ReplicatedStorage.Shared.Logic.RateLimiter)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -26,16 +27,16 @@ type FinaleState = {
 }
 type Session = {
 	run: FloorRun.FloorRun,
-	explosives: { [number]: Spawner.Point },
+	fruits: { [number]: { point: Spawner.Point, kind: number } },
 	nextId: number,
-	-- Um item por explosivo recolhido: quando reaparece e de onde saiu
+	-- Um item por fruta recolhida: quando reaparece e de onde saiu
 	respawns: { { at: number, from: Spawner.Point } },
 	lastPoint: Spawner.Point?,
-	-- Existe do deposito que completa a meta ate o jogador recomecar
+	-- Existe do disparo que completa a meta ate o jogador recomecar
 	finale: FinaleState?,
 }
 
-local rules = Config.Explosives
+local rules = Config.Fruits
 
 function FloorService.start(map: FloorMap.FloorMap)
 	local remote = Remotes.floorUpdate()
@@ -44,9 +45,9 @@ function FloorService.start(map: FloorMap.FloorMap)
 	local sessions: { [Player]: Session } = {}
 
 	local stepBoxes = Boxes.ofParts(map.steps)
-	local detonatorBox = Boxes.ofPart(map.detonator)
+	local cannonBox = Boxes.ofPart(map.cannon)
 	local restartBox = Boxes.ofPart(map.restart)
-	local center, size = map.explosiveArea.Position, map.explosiveArea.Size
+	local center, size = map.fruitArea.Position, map.fruitArea.Size
 	local groundY = center.Y - size.Y / 2
 	local area: Spawner.Area = {
 		minX = center.X - size.X / 2,
@@ -60,27 +61,33 @@ function FloorService.start(map: FloorMap.FloorMap)
 
 	local function stateOf(run: FloorRun.FloorRun): Remotes.RunState
 		return {
-			load = run.load,
-			backpack = run:backpack(),
-			speed = run:speed(),
+			fruits = run.fruits,
 			strength = run.strength,
 			percent = run:percent(),
 			highestStep = run.highestStep,
 		}
 	end
 
-	local function place(session: Session, point: Spawner.Point, update: Remotes.FloorUpdate)
+	local function place(
+		session: Session,
+		point: Spawner.Point,
+		kind: number,
+		update: Remotes.FloorUpdate
+	)
 		local id = session.nextId
 		session.nextId += 1
-		session.explosives[id] = point
-		table.insert(update.spawned, { id = id, position = Vector3.new(point.x, groundY, point.z) })
+		session.fruits[id] = { point = point, kind = kind }
+		local position = Vector3.new(point.x, groundY, point.z)
+		table.insert(update.spawned, { id = id, position = position, kind = kind })
 	end
 
-	local function applySpeed(player: Player, session: Session)
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			humanoid.WalkSpeed = session.run:speed()
+	-- Frutas do comeco do andar, no lugar das que houver
+	local function fillFloor(session: Session, update: Remotes.FloorUpdate)
+		session.fruits = {}
+		session.respawns = {}
+		local kinds = Fruits.initial(rules.kinds, nextRandom)
+		for index, point in Spawner.fill(rules, area, nextRandom) do
+			place(session, point, kinds[index], update)
 		end
 	end
 
@@ -90,15 +97,16 @@ function FloorService.start(map: FloorMap.FloorMap)
 			if now >= respawn.at then
 				table.remove(session.respawns, index)
 				local taken = {}
-				for _, point in session.explosives do
-					table.insert(taken, point)
+				for _, fruit in session.fruits do
+					table.insert(taken, fruit.point)
 				end
 				local avoid = { { point = respawn.from, radius = rules.spacing } }
 				if session.lastPoint then
 					local radius = rules.respawnAwayFromPlayer
 					table.insert(avoid, { point = session.lastPoint, radius = radius })
 				end
-				place(session, Spawner.pick(rules, area, taken, avoid, nextRandom), update)
+				local point = Spawner.pick(rules, area, taken, avoid, nextRandom)
+				place(session, point, Fruits.roll(rules.kinds, nextRandom), update)
 			end
 		end
 	end
@@ -136,7 +144,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 		end
 	end
 
-	local function loseLoad(session: Session, update: Remotes.FloorUpdate)
+	local function loseFruits(session: Session, update: Remotes.FloorUpdate)
 		local lost = session.run:fall()
 		if lost > 0 then
 			update.lost = lost
@@ -150,13 +158,13 @@ function FloorService.start(map: FloorMap.FloorMap)
 		return session.run:stepOn(step) > 0
 	end
 
-	-- Entrar na area do detonador com carga a detona na hora
-	local function detonate(player: Player, session: Session, position: Vector3): FloorRun.Deposit?
+	-- Entrar na area do canhao com frutas dispara tudo na hora
+	local function shoot(player: Player, session: Session, position: Vector3): FloorRun.Shot?
 		local maxHeight = Config.Climb.maxHeight
-		if not Climb.isAbove(detonatorBox, position.X, position.Y, position.Z, maxHeight) then
+		if not Climb.isAbove(cannonBox, position.X, position.Y, position.Z, maxHeight) then
 			return nil
 		end
-		local result = session.run:deposit()
+		local result = session.run:shoot()
 		if result and result.finished then
 			session.finale = {
 				startedAt = os.clock(),
@@ -169,7 +177,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 			for other in sessions do
 				if other ~= player then
 					local update: Remotes.FloorUpdate =
-						{ spawned = {}, collected = {}, otherBlast = result.amount }
+						{ spawned = {}, collected = {}, otherShot = result.gainedPercent }
 					remote:FireClient(other, update)
 				end
 			end
@@ -193,15 +201,16 @@ function FloorService.start(map: FloorMap.FloorMap)
 			return
 		end
 		local run = session.run
-		for id, point in session.explosives do
-			if run.load >= run:backpack() then
+		for id, fruit in session.fruits do
+			if run:isFull() then
 				break
 			end
+			local point = fruit.point
 			if Proximity.distanceToPath(point, start, current) <= rules.pickupRadius then
-				if not pickups:allow(player.UserId, now) or not run:collect() then
+				if not pickups:allow(player.UserId, now) or not run:collect(fruit.kind) then
 					break
 				end
-				session.explosives[id] = nil
+				session.fruits[id] = nil
 				table.insert(session.respawns, { at = now + rules.respawnSeconds, from = point })
 				table.insert(update.collected, id)
 			end
@@ -214,7 +223,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 		end
 	end
 
-	-- O andar ja esta liberado desde o deposito. Daqui em diante so falta levar o jogador ate la:
+	-- O andar ja esta liberado desde o disparo. Daqui em diante so falta levar o jogador ate la:
 	-- quem estiver morto na hora do voo vai direto quando renascer.
 	local function advanceFinale(
 		player: Player,
@@ -267,7 +276,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 			session.run:restart()
 			session.finale = nil
 			session.lastPoint = nil
-			applySpeed(player, session)
+			fillFloor(session, update)
 			moveTo(player, map.arrival, center)
 			update.state = stateOf(session.run)
 			update.returned = true
@@ -281,7 +290,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 		end
 		local session: Session = {
 			run = FloorRun.new(Config),
-			explosives = {},
+			fruits = {},
 			nextId = 1,
 			respawns = {},
 			lastPoint = nil,
@@ -289,11 +298,11 @@ function FloorService.start(map: FloorMap.FloorMap)
 		sessions[player] = session
 		local function onCharacter(character: Model)
 			local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-			applySpeed(player, session)
+			humanoid.WalkSpeed = Config.WalkSpeed
 			-- Resetar vale como cair do predio
 			humanoid.Died:Connect(function()
 				local update: Remotes.FloorUpdate = { spawned = {}, collected = {} }
-				loseLoad(session, update)
+				loseFruits(session, update)
 				if update.lost then
 					remote:FireClient(player, update)
 				end
@@ -306,9 +315,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 
 		local update: Remotes.FloorUpdate =
 			{ state = stateOf(session.run), spawned = {}, collected = {} }
-		for _, point in Spawner.fill(rules, area, nextRandom) do
-			place(session, point, update)
-		end
+		fillFloor(session, update)
 		remote:FireClient(player, update)
 	end
 
@@ -342,22 +349,19 @@ function FloorService.start(map: FloorMap.FloorMap)
 			if position and finale and finale.phase == "done" then
 				visitNextFloor(player, session, position, update)
 			elseif position and position.Y < groundY - Config.Fall.belowGround then
-				loseLoad(session, update)
+				loseFruits(session, update)
 				moveTo(player, map.arrival, center)
 				session.lastPoint = nil
 				update.returned = true
 			elseif position and not finale then
 				climbed = climb(session, position)
 				collectNearby(player, session, position, now, update)
-				update.deposit = detonate(player, session, position)
+				update.shot = shoot(player, session, position)
 			else
 				session.lastPoint = nil
 			end
 			respawnDue(session, now, update)
-			if #update.collected > 0 then
-				applySpeed(player, session)
-			end
-			if #update.collected > 0 or climbed or update.deposit then
+			if #update.collected > 0 or climbed or update.shot then
 				update.state = stateOf(session.run)
 			end
 			if update.state or update.returned or update.arrived or #update.spawned > 0 then

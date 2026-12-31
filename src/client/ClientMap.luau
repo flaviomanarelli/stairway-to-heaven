@@ -12,7 +12,7 @@ local ClientMap = {}
 export type ClientMap = {
 	steps: { BasePart },
 	stepBoxes: { Climb.Box },
-	detonator: BasePart,
+	cannon: BasePart,
 	slide: BasePart,
 	ceiling: Instance,
 	groundY: number,
@@ -28,7 +28,7 @@ function ClientMap.load(): ClientMap
 	for index = 1, Config.Floors[1].stepCount do
 		table.insert(steps, folder:WaitForChild(string.format("Step%02d", index)) :: BasePart)
 	end
-	local area = floor:WaitForChild("ExplosiveArea") :: BasePart
+	local area = floor:WaitForChild("FruitArea") :: BasePart
 	local groundY = area.Position.Y - area.Size.Y / 2
 
 	local first, second = steps[1], steps[2]
@@ -43,7 +43,7 @@ function ClientMap.load(): ClientMap
 	return {
 		steps = steps,
 		stepBoxes = Boxes.ofParts(steps),
-		detonator = floor:WaitForChild("Detonator") :: BasePart,
+		cannon = floor:WaitForChild("Cannon") :: BasePart,
 		slide = floor:WaitForChild("Slide"):WaitForChild("Ramp") :: BasePart,
 		ceiling = floor:WaitForChild("Ceiling"),
 		groundY = groundY,

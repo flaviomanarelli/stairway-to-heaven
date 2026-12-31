@@ -1,5 +1,5 @@
 --!strict
--- O melhor momento da viagem: a carga sobe, explode e o teto muda de estagio logo em seguida.
+-- O melhor momento da viagem: as frutas sobem, explodem e o teto muda de estagio logo em seguida.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlastCamera = require(script.Parent.BlastCamera)
@@ -12,7 +12,7 @@ local Progression = require(ReplicatedStorage.Shared.Logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Sounds = require(script.Parent.Sounds)
 
-local DepositShow = {}
+local ShotShow = {}
 
 local rules = Config.Blast
 local final = Config.FinalBlast
@@ -22,13 +22,13 @@ local running = 0
 -- Contagem em andamento; a explosao final chega do servidor
 local counting = false
 
-function DepositShow.start(clientMap: ClientMap.ClientMap)
+function ShotShow.start(clientMap: ClientMap.ClientMap)
 	map = clientMap
 	local slab = map.ceiling:WaitForChild("Stage0"):WaitForChild("Slab") :: BasePart
 	ceilingCenter = slab.Position - Vector3.yAxis * (slab.Size.Y / 2 + 1)
 end
 
-function DepositShow.isRunning(): boolean
+function ShotShow.isRunning(): boolean
 	return running > 0
 end
 
@@ -48,19 +48,19 @@ local function countDown(onCount: (number) -> ())
 end
 
 -- `onBlast` e `onCount` avisam a interface no instante da explosao e a cada segundo da contagem
-function DepositShow.play(
-	deposit: Remotes.DepositResult,
+function ShotShow.play(
+	shot: Remotes.ShotResult,
 	getPosition: () -> Vector3?,
 	onBlast: () -> (),
 	onCount: (number) -> ()
 )
 	running += 1
-	local scale = Progression.blastScale(rules, deposit.amount)
-	local from = map.detonator.Position + Vector3.yAxis * 2
+	local scale = Progression.blastScale(rules, shot.gainedPercent)
+	local from = map.cannon.Position + Vector3.yAxis * 2
 	local eye = from:Lerp(ceilingCenter, Config.BlastCamera.towardCeiling)
 	eye = Vector3.new(eye.X, ceilingCenter.Y - Config.BlastCamera.belowCeiling, eye.Z)
 	-- A camera so sai do jogador quando ha mudanca de estagio para ver
-	if #deposit.crossedStages > 0 then
+	if #shot.crossedStages > 0 then
 		BlastCamera.show(eye, ceilingCenter, getPosition() or from)
 	end
 
@@ -75,7 +75,7 @@ function DepositShow.play(
 	onBlast()
 	task.wait(rules.beforeStageSeconds)
 
-	for _, stage in deposit.crossedStages do
+	for _, stage in shot.crossedStages do
 		-- 100% e a propria explosao final, depois da contagem
 		if stage >= 100 then
 			break
@@ -86,7 +86,7 @@ function DepositShow.play(
 		CameraShake.shake(rules.stageShakeDegrees, rules.stageShakeSeconds)
 		task.wait(Config.Ceiling.stageSeconds)
 	end
-	if deposit.finished then
+	if shot.finished then
 		countDown(onCount)
 		return
 	end
@@ -97,15 +97,15 @@ function DepositShow.play(
 	end
 end
 
--- Explosao de outro jogador: menor, mais baixa, sem tremor e sem mexer na camera
-function DepositShow.playForOther(amount: number)
-	local scale = Progression.blastScale(rules, amount)
+-- Disparo de outro jogador: menor, mais baixa, sem tremor e sem mexer na camera
+function ShotShow.playForOther(gainedPercent: number)
+	local scale = Progression.blastScale(rules, gainedPercent)
 	Effects.blast(ceilingCenter, scale * rules.otherScale)
 	Sounds.blast(scale, rules.otherVolume)
 end
 
 -- Explosao final, inteira para todos. So o teto de quem a causou some.
-function DepositShow.finalBlast(isOwner: boolean)
+function ShotShow.finalBlast(isOwner: boolean)
 	if isOwner then
 		counting = false
 		CeilingView.show(100)
@@ -116,11 +116,11 @@ function DepositShow.finalBlast(isOwner: boolean)
 end
 
 -- A camera volta ao jogador no lancamento e o segue no voo, virada para onde ele vai pousar olhando
-function DepositShow.finish(getPosition: () -> Vector3?, look: Vector3)
+function ShotShow.finish(getPosition: () -> Vector3?, look: Vector3)
 	running = 0
 	counting = false
 	BlastCamera.turnTo(getPosition, look, Vector3.yAxis)
 	BlastCamera.hide(getPosition)
 end
 
-return DepositShow
+return ShotShow

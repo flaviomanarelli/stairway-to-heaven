@@ -15,11 +15,11 @@ return {
 		assert(limiter:allow(1, 1))
 	end,
 	["coleta: aceita a corrida mais rapida e recusa o excesso"] = function()
-		local rules = Config.Explosives
+		local rules = Config.Fruits
 		local limiter = RateLimiter.new(rules.maxPickupsPerSecond, 1)
-		-- Pior caso: duas fileiras coladas de explosivos, na velocidade maxima
+		-- Pior caso: duas fileiras coladas de frutas, na velocidade do jogo
 		local rows = math.floor(rules.pickupRadius * 2 / rules.spacing) + 1
-		local fastest = math.ceil(Config.Speed.max / rules.spacing) * rows
+		local fastest = math.ceil(Config.WalkSpeed / rules.spacing) * rows
 		for index = 1, rules.maxPickupsPerSecond do
 			assert(limiter:allow(1, index / 100))
 		end

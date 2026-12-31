@@ -47,7 +47,7 @@ function ClimbView.update(position: Vector3)
 	Sounds.step(step / #map.steps)
 end
 
--- Depois do deposito os degraus voltam a valer, entao apagam
+-- Depois do disparo os degraus voltam a valer, entao apagam
 function ClimbView.reset()
 	highest = 0
 	for index, step in map.steps do

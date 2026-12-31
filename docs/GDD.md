@@ -1,6 +1,10 @@
 # Stairway to Heaven (nome provisório)
 
-Concept versão 4, de 31 de dezembro de 2026. Itens com **[confirmar]** são propostas ainda não aprovadas pelo dono do jogo. Não programe um item marcado sem perguntar.
+Concept versão 6, de 31 de dezembro de 2026. Itens com **[confirmar]** são propostas ainda não aprovadas pelo dono do jogo. Não programe um item marcado sem perguntar.
+
+**O que mudou da versão 5:** ao quebrar o teto, o jogador escolhe entre repetir o andar, com a força original e mais velocidade, ou seguir para o próximo. A velocidade deixa de ser fixa, e os andares crescem com a altura.
+
+**O que mudou da versão 4:** inventário de 15 espaços, meta de 18 mil no andar 1, primeiras rachaduras já no primeiro disparo, e regras para energia excedente, números abreviados e disparos dos outros. As metas dos andares 2 a 10 serão recalculadas.
 
 **O que mudou da versão 3:** frutas no lugar de explosivos, canhão no lugar do detonador, inventário por fruta, velocidade fixa, e o teto passa a pedir energia (carga × força). O protótipo anterior está no Git com a marca `prototipo-1`.
 
@@ -17,16 +21,17 @@ Concept versão 4, de 31 de dezembro de 2026. Itens com **[confirmar]** são pro
 2. **Subir** a escada. Cada degrau aumenta a força.
 3. **Disparar** o canhão, no topo. A carga multiplicada pela força vira energia e danifica o teto.
 4. **Descer** pelo escorregador e repetir até atingir a energia do andar.
-5. **Disparo final:** com 100% da energia, o teto explode e o jogador é lançado ao próximo andar.
+5. **Disparo final:** com 100% da energia, o teto explode.
+6. **Escolher:** repetir o andar para ficar mais rápido, ou ser lançado ao próximo.
 
 ### A fórmula
 
 **Energia do disparo = carga × força**
 
 - **Carga:** soma dos valores das frutas no inventário.
-- **Força:** cresce a cada degrau e nunca diminui.
+- **Força:** cresce a cada degrau. Só volta atrás quando o jogador escolhe repetir.
 
-Exemplo: 15 maçãs (15 × 1), 8 bananas (8 × 3) e 2 melancias (2 × 10) dão carga 59. Com força 150, a energia é 8.850.
+Exemplo: 9 maçãs (9 × 1), 5 bananas (5 × 3) e 1 melancia (1 × 10) enchem os 15 espaços e dão carga 34. Com força 150, a energia é 5.100.
 
 ## 2. Partida
 
@@ -51,7 +56,7 @@ Exemplo: 15 maçãs (15 × 1), 8 bananas (8 × 3) e 2 melancias (2 × 10) dão c
 - 60 frutas visíveis por jogador. O andar começa com 42 baixas, 15 médias e 3 altas.
 - Uma fruta recolhida reaparece em outro ponto do andar 2 segundos depois, com a raridade sorteada de novo em 70/25/5. Assim não dá para recolher só as raras.
 - O servidor sorteia tipo e posição.
-- Encostar recolhe. Quem quer guardar espaço para as melhores desvia das comuns.
+- Encostar recolhe, a até 3 studs. Quem quer guardar espaço para as melhores desvia das comuns.
 - A raridade se reconhece pela forma, pelo tamanho e pelo brilho, não só pela cor: baixa sem efeito, média um pouco maior com brilho leve, alta maior com um facho de luz visível de longe.
 
 | Raridade | Chance | Valor na carga |
@@ -61,14 +66,35 @@ Exemplo: 15 maçãs (15 × 1), 8 bananas (8 × 3) e 2 melancias (2 × 10) dão c
 | Alta | 5% | 10 |
 
 ### Inventário
-- 25 espaços, somando todas as frutas. O tamanho é fixo nesta versão.
+- 15 espaços, somando todas as frutas. O tamanho é fixo nesta versão. Com mais espaço, cabe fruta demais e escolher deixa de compensar.
 - A interface mostra as 3 frutas do andar com a quantidade de cada uma, o total de espaços, a carga e a energia prevista (carga × força).
 - Inventário cheio: a fruta continua no chão, a interface avisa e uma trilha leva até a escada.
 - O canhão esvazia o inventário a cada disparo.
 - Sem álbum, venda ou troca nesta versão.
 
+### Repetir ou seguir
+Ao quebrar o teto, o jogador escolhe em um painel com dois botões grandes:
+
+| Escolha | Força | Teto | Velocidade |
+| --- | --- | --- | --- |
+| **Repetir** | Volta à original | Volta inteiro | +1 ponto |
+| **Seguir** | Mantém | Próximo andar | +0,5 ponto |
+
+- O painel mostra a velocidade atual e a que o jogador terá em cada escolha.
+- Sem limite de tempo. Quem sair do jogo sem escolher não perde a conquista e escolhe ao voltar.
+- O próximo andar só é liberado para quem escolhe seguir.
+- O ganho de velocidade nunca se perde, em nenhuma escolha, queda ou mina.
+- Repetir sempre vale a pena um pouco menos que da vez anterior. Não há limite de repetições.
+- **[confirmar]** A partir do andar 2, repetir refaz o mesmo andar com a força que o jogador tinha ao entrar nele. A alternativa é voltar ao andar 1 com força 100. No andar 1, as duas são iguais.
+
 ### Velocidade
-- Fixa em 20 studs por segundo. Não aumenta com o progresso.
+- Começa em 20 studs por segundo e cresce com os pontos ganhos ao repetir e seguir.
+- **Velocidade = 20 × (1 + 1,2 × (1 − e^(−pontos ÷ 10,4)))**
+- Nunca passa de 44 studs por segundo, para a escada e a coleta continuarem controláveis.
+
+### Tamanho dos andares
+- Cada andar tem distâncias 25% do andar 1 maiores que o anterior. No andar 10, são cerca de 3 vezes as do andar 1.
+- É o que dá sentido à velocidade: em andares grandes, quem repetiu no começo ganha tempo.
 
 ### Degraus e força
 - A força começa em 100. Cada degrau dá força igual ao número do andar.
@@ -82,28 +108,31 @@ Exemplo: 15 maçãs (15 × 1), 8 bananas (8 × 3) e 2 melancias (2 × 10) dão c
 - Chegar ao canhão com frutas dispara tudo de uma vez, na hora.
 - O disparo mostra as frutas recolhidas voando até o teto e espirrando suco nas cores delas.
 - O tamanho do disparo acompanha a porcentagem da meta que ele cumpriu.
-- O número da energia aparece grande no momento do disparo.
+- O número da energia aparece grande no momento do disparo, inteiro, mesmo quando passa da meta. O excesso se perde: não vai para o próximo andar.
+- O primeiro disparo de cada andar sempre mostra as primeiras rachaduras, mesmo abaixo de 20%. A porcentagem não muda por isso.
+- No disparo parcial de outro jogador, as frutas dele aparecem em quantidade reduzida, nas cores certas.
 - Todo disparo tem som e um tremor leve de câmera, mais fortes no final. O jogador pode desligar o tremor.
 - A câmera só sai do jogador quando o teto muda de estágio, para mostrá-lo.
 - O dano é permanente: a energia entregue está segura, e o teto nunca se conserta.
 - Se um disparo passar por mais de um estágio, o teto mostra cada um em sequência rápida, cerca de 0,4 segundo cada. Em 100%, a contagem começa depois da sequência.
-- Ao chegar a 100%, o servidor libera o próximo andar e zera a energia na mesma operação. A contagem de 3 segundos até o disparo final é só visual: quem sair durante ela não perde o andar.
+- Ao chegar a 100%, o servidor registra o andar como concluído e zera a energia na mesma operação. A contagem de 3 segundos até o disparo final é só visual: quem sair durante ela não perde a conquista. O painel de escolha aparece depois do disparo final.
 
 | Energia atingida | Estado do teto |
 | --- | --- |
 | 0% | Inteiro |
-| 20% | Primeiras rachaduras |
+| 20%, ou o primeiro disparo | Primeiras rachaduras |
 | 50% | Pedaços caem e entra luz |
 | 75% | Buraco pequeno, dá para espiar o próximo andar |
-| 100% | Disparo final, jogador lançado ao próximo andar |
+| 100% | Disparo final e escolha: repetir ou seguir |
 
 ### Queda e minas
-- **Cair do prédio ou pisar em uma mina** leva o jogador à base, no andar 0.
+- **Cair do prédio ou pisar em uma mina** leva o jogador à base, no andar 0. Enquanto a base não existir, leva à chegada do andar.
 - **Resetar o personagem** vale como cair do prédio.
 - Cair dentro do andar, sem sair do prédio, não tira nada.
 - A mina lança o jogador pelos ares, em tom cômico. Não há dano nem morte.
 - **O que perde:** só as frutas do inventário.
-- **O que mantém:** força, andares liberados, energia entregue e dano do teto.
+- **O que mantém:** força, velocidade, andares liberados, energia entregue e dano do teto.
+- O bloco `Restart` do protótipo é só ferramenta de teste: volta tudo ao início, inclusive a força.
 - Volta ao andar em segundos, pelo elevador.
 - Minas aparecem a partir do andar 2, piscam e fazem som de aviso. Nunca ficam na escada, no escorregador nem perto do ponto de chegada.
 - Depois de voltar ao andar, o jogador fica 3 segundos imune.
@@ -123,8 +152,12 @@ Valores iniciais, para ajustar no teste. Todos ficam em `src/shared/Data`.
 
 | Regra | Valor |
 | --- | --- |
-| Velocidade | 20, fixa |
-| Espaços no inventário | 25 |
+| Velocidade inicial | 20 |
+| Velocidade máxima | 44 |
+| Pontos de velocidade | repetir 1, seguir 0,5 |
+| Crescimento dos andares | 25% do andar 1 a cada andar |
+| Espaços no inventário | 15 |
+| Raio de coleta | 3 studs |
 | Frutas visíveis por jogador | 60 |
 | Degraus por andar | 50 |
 | Força inicial | 100 |
@@ -134,32 +167,48 @@ Valores iniciais, para ajustar no teste. Todos ficam em `src/shared/Data`.
 
 | Andar | Energia para o teto | Disparos | Força ao final | Tempo simulado |
 | --- | --- | --- | --- | --- |
-| 1 | 25 mil | 3 | 250 | 1,1 min |
-| 2 | 85 mil | 4 | 650 | 1,5 min |
-| 3 | 190 mil | 4 | 1.250 | 1,5 min |
-| 4 | 350 mil | 4 | 2.050 | 1,5 min |
-| 5 | 580 mil | 4 | 3.050 | 1,5 min |
-| 6 | 870 mil | 4 | 4.250 | 1,5 min |
-| 7 | 1,25 milhão | 5 | 6.000 | 1,9 min |
-| 8 | 1,7 milhão | 4 | 7.600 | 1,5 min |
-| 9 | 2,2 milhões | 5 | 9.850 | 1,9 min |
-| 10 | 2,8 milhões | 5 | 12.350 | 1,9 min |
+| 1 | 18 mil | 3 | 250 | 1,5 min |
+| 2 | recalcular | 4 | 650 | 1,5 min |
+| 3 | recalcular | 4 | 1.250 | 1,5 min |
+| 4 | recalcular | 4 | 2.050 | 1,5 min |
+| 5 | recalcular | 4 | 3.050 | 1,5 min |
+| 6 | recalcular | 4 | 4.250 | 1,5 min |
+| 7 | recalcular | 5 | 6.000 | 1,9 min |
+| 8 | recalcular | 4 | 7.600 | 1,5 min |
+| 9 | recalcular | 5 | 9.850 | 1,9 min |
+| 10 | recalcular | 5 | 12.350 | 1,9 min |
 
-A tabela é de um jogador que escolhe as frutas. A simulação dá cerca de 4 minutos nos 3 primeiros andares e 16 nos 10, sem mina, queda ou pausa. O tempo real será maior; o teste com pessoas é que vale.
+A tabela é de um jogador que escolhe as frutas, sem mina, queda ou pausa. Nos andares 2 a 10, disparos, força e tempo ainda são os da versão 4, com 25 espaços, e mudam junto com as metas. O tempo real será maior; o teste com pessoas é que vale.
 
-**Escolher compensa:** quem prefere as raras leva em média carga 61 e gasta cerca de 8 segundos recolhendo. Quem pega o que está mais perto leva 49 em cerca de 6 segundos.
+**Ganho de velocidade por repetição no andar 1:**
 
-Números grandes aparecem abreviados: 8.850, 25 mil, 1,2 mi.
+| Repetições | Ganho | Velocidade |
+| --- | --- | --- |
+| 1 | 11% | 22 |
+| 2 | 21% | 24 |
+| 3 | 30% | 26 |
+| 5 | 46% | 29 |
+| 10 | 74% | 35 |
+| 20 | 102% | 40 |
+
+**Balanceamento de repetir:** em uma simulação dos 10 andares, com 3 disparos no andar 1 subindo até 8 no andar 10, o tempo total até o céu fica entre 34,6 e 35,2 minutos para quem repete o andar 1 de zero a cinco vezes. O melhor caso é repetir 2 vezes. Repetir é uma escolha de estilo, não obrigação nem erro. Com andares do mesmo tamanho, repetir só faria perder tempo.
+
+**Escolher compensa:** no andar 1, quem prefere as raras leva em média carga 45, gasta cerca de 10 segundos recolhendo e quase sempre termina em 3 disparos. Quem pega o que está mais perto leva 29 em cerca de 6 segundos e, na maioria das vezes, precisa de 4. No total, escolher é cerca de 10% mais rápido. Com 25 espaços, o ganho sumia.
+
+Números aparecem inteiros até 9.999. Daí em diante, abreviados com no máximo uma casa decimal, sempre arredondada para baixo: 8.850, 25 mil, 12,2 mil, 1,2 mi.
 
 ## 5. Dados salvos
 
 | Campo | Valor inicial | Quando muda |
 | --- | --- | --- |
-| Força | 100 | Ao subir degrau |
-| Andar mais alto liberado | 1 | Ao explodir o teto |
+| Força | 100 | Ao subir degrau; volta à original ao repetir |
+| Força ao entrar no andar | 100 | Ao seguir para o próximo |
+| Pontos de velocidade | 0 | Ao repetir ou seguir |
+| Andar concluído esperando escolha | não | Ao quebrar o teto; limpa ao escolher |
+| Andar mais alto liberado | 1 | Ao escolher seguir |
 | Energia entregue no andar mais alto liberado | 0 | A cada disparo; zera na mesma operação que libera o próximo |
 
-O estágio do teto é calculado, não salvo. As frutas do inventário não são salvas ao sair do jogo.
+A velocidade e o estágio do teto são calculados, não salvos. As frutas do inventário não são salvas ao sair do jogo.
 
 - Cada jogador tem uma chave própria: `User_{UserId}`.
 - Se os dados não carregarem, o jogador não joga com dados vazios: o jogo avisa e o desconecta, sem salvar nada.
@@ -196,7 +245,7 @@ A lista de frutas é **[confirmar]** do andar 2 em diante.
 Nomes que o código procura no Workspace:
 
 - `Tower/Floor01` a `Tower/Floor10`
-- Em cada andar: `Steps` (degraus `Step01` a `Step50`), `Slide`, `Cannon`, `Ceiling`, `Arrival`, `FruitArea`, `MineArea`
+- Em cada andar: `Steps` (degraus `Step01` a `Step50`), `Slide`, `Cannon`, `Ceiling`, `Arrival`, `FruitArea` e, do andar 2 em diante, `MineArea`
 - Dentro de `Ceiling`, um modelo por estágio: `Stage0`, `Stage20`, `Stage50`, `Stage75`
 - `Base`, com `Elevator` e `SpawnLocation`
 
@@ -205,7 +254,7 @@ Nomes que o código procura no Workspace:
 ## 8. Fora do escopo da primeira versão
 
 - Andares 4 a 10
-- Renascimento, que ainda precisa de um bom prêmio
+- Recompensa por chegar ao céu e recomeçar do zero
 - Álbum de frutas, venda e troca
 - Loja e itens pagos
 - Mascotes, placar e modo cooperativo
@@ -217,13 +266,17 @@ Seguir em frente só se jogadores que nunca viram o jogo:
 1. entenderem o ciclo sem explicação;
 2. perceberem que fruta rara vale mais e mudarem o caminho para buscá-la;
 3. perceberem que cada disparo danifica o teto e fizerem o disparo final;
-4. quiserem continuar depois do último andar disponível.
+4. entenderem a escolha entre repetir e seguir, e sentirem a diferença de velocidade;
+5. quiserem continuar depois do último andar disponível.
 
 ## 10. Pendências
 
 Não programar sem nova decisão.
 
-- **Motivo para voltar amanhã:** o jogo simulado dura cerca de 16 minutos e nada vem depois do andar 10. Ideias: álbum de frutas e renascimento. Decidir antes de fazer os andares 4 a 10.
+- **Metas dos andares 2 a 10:** recalcular para 15 espaços e para os andares maiores antes de fazer o andar 2. Mirar em 3 disparos nos primeiros andares e até 8 no último.
+- **Repetir do andar 2 em diante:** mesmo andar ou volta ao andar 1. Decidir antes de fazer o andar 2.
+- **Disparo de 1 fruta rearma a escada:** dá para ganhar força quase sem recolher. No andar 1 é mais lento que jogar normalmente. Rever junto com os dados salvos.
+- **Motivo para voltar amanhã:** o jogo simulado dura poucos minutos (cerca de 16 na versão 4, a recalcular) e nada vem depois do andar 10. Repetir andares ajuda, mas ainda falta algo depois do céu. Ideias: álbum de frutas e recomeço com recompensa. Decidir antes de fazer os andares 4 a 10.
 - **Fruta rara com inventário cheio:** hoje ela fica no chão. Ideia: trocar por uma comum. Observar no teste se isso frustra.
 - **Força ao sair e entrar:** os degraus já usados na subida não são salvos, então sair e entrar os rearma sem disparo. Decidir junto com os dados salvos.
 - **Checagem de velocidade:** obrigatória antes de abrir ao público.

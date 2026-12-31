@@ -7,26 +7,18 @@ return table.freeze({
 		windowSeconds = 1,
 	}),
 
-	-- Velocidade em studs por segundo, conforme os explosivos recolhidos na vida.
-	-- "quick" e o ganho sentido no primeiro minuto; "long" dura ate o andar 10.
-	Speed = table.freeze({
-		base = 16,
-		quickGain = 8,
-		quickScale = 40,
-		longGain = 24,
-		longScale = 1800,
-		max = 48,
-	}),
+	-- Studs por segundo. Nao muda com o progresso.
+	WalkSpeed = 20,
 
-	Backpack = table.freeze({
-		base = 25,
-		perRootOfStrength = 2,
-	}),
+	-- Espacos somando todas as frutas
+	Inventory = table.freeze({ slots = 15 }),
+
+	Strength = table.freeze({ initial = 100 }),
 
 	Climb = table.freeze({
 		-- Uma subida nova so comeca ao pisar em um destes primeiros degraus
 		startWithinSteps = 3,
-		-- Altura maxima do centro do personagem acima do degrau ou do detonador
+		-- Altura maxima do centro do personagem acima do degrau ou do canhao
 		maxHeight = 8,
 	}),
 
@@ -42,9 +34,9 @@ return table.freeze({
 		belowGround = 20,
 	}),
 
-	-- Um item por andar. Esta versao tem so o andar 1.
+	-- Um item por andar. Esta versao tem so o andar 1. A meta e em energia: carga vezes forca.
 	Floors = table.freeze({
-		table.freeze({ goal = 100, stepCount = 50, strengthPerStep = 1 }),
+		table.freeze({ goal = 18000, stepCount = 50, strengthPerStep = 1 }),
 	}),
 
 	Ceiling = table.freeze({
@@ -54,19 +46,26 @@ return table.freeze({
 		countdownSeconds = 3,
 	}),
 
-	Explosives = table.freeze({
+	Fruits = table.freeze({
+		-- Baixa, media e alta. `chance` vale para as que reaparecem; `initial`, para o comeco.
+		kinds = table.freeze({
+			table.freeze({ chance = 70, value = 1, initial = 42 }),
+			table.freeze({ chance = 25, value = 3, initial = 15 }),
+			table.freeze({ chance = 5, value = 10, initial = 3 }),
+		}),
 		visible = 60,
 		maxVisible = 150,
 		spacing = 7,
-		-- Sorteios por explosivo antes de aceitar o ponto menos apertado
-		placementAttempts = 60,
+		-- Sorteios de lugar por fruta antes de aceitar o ponto menos apertado
+		placementAttempts = 200,
 		respawnSeconds = 2,
 		respawnAwayFromPlayer = 15,
-		pickupRadius = 5,
+		-- Menor que metade da distancia entre frutas: da para desviar das comuns
+		pickupRadius = 3,
 		-- Altura maxima do jogador acima do piso para recolher
 		pickupHeight = 8,
 		-- O cliente anima um pouco mais perto do que o servidor aceita, para nao errar na borda
-		clientPickupRadius = 4,
+		clientPickupRadius = 2.5,
 		maxPickupsPerSecond = 20,
 		-- Um trajeto maior que este entre duas leituras e um salto: so vale o ponto de chegada
 		maxPathPerRead = 15,
@@ -76,7 +75,7 @@ return table.freeze({
 	PickupFeedback = table.freeze({
 		hopHeight = 4,
 		hopSeconds = 0.3,
-		-- Sem confirmacao do servidor neste tempo, o explosivo volta ao chao
+		-- Sem confirmacao do servidor neste tempo, a fruta volta ao chao
 		confirmSeconds = 1,
 		bobHeight = 0.35,
 		bobsPerSecond = 0.6,
@@ -86,7 +85,7 @@ return table.freeze({
 		noticeSeconds = 2.5,
 	}),
 
-	-- Degrau que rende forca acende e fica colorido ate o deposito. Matiz de 0 a 1.
+	-- Degrau que rende forca acende e fica colorido ate o disparo. Matiz de 0 a 1.
 	StepFeedback = table.freeze({
 		lightSeconds = 0.35,
 		bottomHue = 0.55,
@@ -95,11 +94,11 @@ return table.freeze({
 		-- Brilho discreto: comeca um pouco mais claro e baixa, sem piscar em branco
 		flashValue = 0.75,
 		litValue = 0.4,
-		-- Quanto tempo "+forca" e o novo tamanho da mochila ficam em destaque
+		-- Quanto tempo "+forca" fica em destaque
 		highlightSeconds = 1.5,
 	}),
 
-	-- Trilha e seta ate a escada, com a mochila cheia
+	-- Trilha e seta ate a escada, com o inventario cheio
 	Guide = table.freeze({
 		color = "FFD500",
 		chevronCount = 10,
@@ -125,6 +124,13 @@ return table.freeze({
 			pitchStep = 0.06,
 			maxPitchSteps = 10,
 			streakSeconds = 0.8,
+			-- Notas de cada raridade: quanto mais rara, mais notas e mais agudas
+			notes = table.freeze({
+				table.freeze({ 1 }),
+				table.freeze({ 1.26, 1.68 }),
+				table.freeze({ 1.26, 1.68, 2.24 }),
+			}),
+			noteSeconds = 0.08,
 		}),
 		step = table.freeze({
 			asset = "rbxasset://sounds/electronicpingshort.wav",
@@ -133,7 +139,7 @@ return table.freeze({
 			topPitch = 2.1,
 		}),
 		launch = table.freeze({ asset = "rbxasset://sounds/swoosh.wav", volume = 0.6, pitch = 0.8 }),
-		-- Cargas maiores soam mais graves
+		-- Disparos maiores soam mais graves
 		blast = table.freeze({ asset = "rbxasset://sounds/collide.wav", volume = 1, pitch = 0.75 }),
 		crack = table.freeze({ asset = "rbxasset://sounds/hit.wav", volume = 0.6, pitch = 0.7 }),
 		-- Contagem: o tom sobe a cada segundo
@@ -157,21 +163,30 @@ return table.freeze({
 	}),
 
 	-- Cores em hexadecimal, para este arquivo tambem abrir nos testes fora do Studio
-	ExplosiveColors = table.freeze({
-		rocketBody = "FF2D2D",
-		rocketTip = "FFD500",
-		crackerBody = "00B84A",
-		crackerFuse = "FF8A00",
-		paintBody = "E600C8",
-		paintCap = "00D5FF",
+	-- Tamanho em studs: a media tem 1,3 vez o da baixa, e a alta, o dobro
+	FruitLooks = table.freeze({
+		low = table.freeze({ size = 2.2, body = "E3202B", stem = "5B3A1E" }),
+		medium = table.freeze({
+			size = 2.86,
+			body = "FFD400",
+			sparkle = "FFF3A0",
+			sparklesPerSecond = 3,
+		}),
+		high = table.freeze({
+			size = 4.4,
+			body = "35B84B",
+			stripe = "0C5A2A",
+			beam = "FF4F8B",
+			beamHeight = 32,
+			beamWidth = 2.4,
+		}),
 	}),
 
-	-- Explosao parcial, so no cliente
+	-- Disparo parcial, so no cliente
 	Blast = table.freeze({
-		-- Tamanho conforme a carga, de minScale ate maxScale com fullAmount explosivos
+		-- Tamanho conforme a parte da meta cumprida, de minScale ate maxScale em 100%
 		minScale = 0.7,
 		maxScale = 1.6,
-		fullAmount = 250,
 		colors = table.freeze({ "FF2D2D", "FF8A00", "FFD500", "00B84A", "00A2FF", "E600C8" }),
 		launchSeconds = 0.5,
 		launchCount = 6,
@@ -193,12 +208,12 @@ return table.freeze({
 		shakeSeconds = 0.6,
 		stageShakeDegrees = 0.6,
 		stageShakeSeconds = 0.3,
-		-- Como os outros jogadores percebem a explosao
+		-- Como os outros jogadores percebem o disparo
 		otherScale = 0.45,
 		otherVolume = 0.3,
 	}),
 
-	-- Explosao final. Os tempos valem no servidor; o resto e aparencia.
+	-- Disparo final. Os tempos valem no servidor; o resto e aparencia.
 	FinalBlast = table.freeze({
 		-- Da explosao ate o lancamento, para dar tempo de ver
 		launchDelaySeconds = 0.9,

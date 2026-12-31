@@ -28,7 +28,7 @@ return {
 		near(Finale.flightHeight(118, 178, 70, 1), 178)
 		near(Finale.flightHeight(118, 178, 70, 0.5), 218)
 	end,
-	["a explosao final e maior que qualquer parcial"] = function()
+	["o disparo final e maior que qualquer parcial"] = function()
 		local final, partial = Config.FinalBlast, Config.Blast
 		assert(final.scale > partial.maxScale)
 		assert(final.shakeDegrees > partial.shakeDegrees * partial.maxScale)

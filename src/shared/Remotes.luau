@@ -6,32 +6,35 @@ local RunService = game:GetService("RunService")
 local Remotes = {}
 
 export type RunState = {
-	load: number,
-	backpack: number,
-	speed: number,
+	-- Quantidade de cada raridade: baixa, media e alta
+	fruits: { number },
 	strength: number,
 	percent: number,
 	highestStep: number,
 }
-export type DepositResult = {
-	amount: number,
+export type ShotResult = {
+	fruits: { number },
+	-- Energia inteira do disparo, mesmo a que passou da meta
+	energy: number,
 	percent: number,
+	-- Parte da meta que este disparo cumpriu
+	gainedPercent: number,
 	crossedStages: { number },
 	finished: boolean,
 }
 -- Tudo o que mudou em uma leitura vai junto, para a tela nunca mostrar metade da mudanca
 export type FloorUpdate = {
 	state: RunState?,
-	spawned: { { id: number, position: Vector3 } },
+	spawned: { { id: number, position: Vector3, kind: number } },
 	collected: { number },
-	deposit: DepositResult?,
-	-- Carga detonada por outro jogador
-	otherBlast: number?,
-	-- Carga perdida ao cair do predio ou resetar
+	shot: ShotResult?,
+	-- Disparo parcial de outro jogador: a parte da meta que ele cumpriu
+	otherShot: number?,
+	-- Frutas perdidas ao cair do predio ou resetar
 	lost: number?,
 	-- O servidor levou o jogador de volta a chegada
 	returned: boolean?,
-	-- Explosao final do teto de um jogador, vista por todos
+	-- Disparo final no teto de um jogador, vista por todos
 	finalBlast: { owner: Player }?,
 	launch: { player: Player, target: CFrame, seconds: number }?,
 	-- O dono chegou ao proximo andar

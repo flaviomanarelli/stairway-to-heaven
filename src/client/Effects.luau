@@ -1,5 +1,5 @@
 --!strict
--- Explosao colorida, foguetes da carga e pedacos do teto. So aparencia.
+-- Explosao colorida, rastros do disparo e pedacos do teto. So aparencia.
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -37,23 +37,23 @@ local function ghost(size: Vector3, position: Vector3, color: Color3): Part
 	return part
 end
 
--- Foguetes coloridos sobem do detonador ate o teto
+-- Bolas coloridas sobem do canhao ate o teto
 function Effects.launch(from: Vector3, to: Vector3, seconds: number, count: number)
 	for index = 1, count do
 		local color = colors[(index - 1) % #colors + 1]
-		local rocket = ghost(Vector3.one * 1.6, from, color)
-		rocket.Shape = Enum.PartType.Ball
+		local ball = ghost(Vector3.one * 1.6, from, color)
+		ball.Shape = Enum.PartType.Ball
 		local low, high = Instance.new("Attachment"), Instance.new("Attachment")
 		low.Position, high.Position = Vector3.yAxis * -0.7, Vector3.yAxis * 0.7
-		low.Parent, high.Parent = rocket, rocket
+		low.Parent, high.Parent = ball, ball
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = low, high
 		trail.Color = ColorSequence.new(color)
 		trail.Transparency = NumberSequence.new(0, 1)
 		trail.LightEmission = 1
 		trail.Lifetime = 0.35
-		trail.Parent = rocket
-		rocket.Parent = folder
+		trail.Parent = ball
+		ball.Parent = folder
 
 		local angle = index / count * 2 * math.pi
 		local spread = Vector3.new(math.cos(angle), 0, math.sin(angle)) * rules.launchSpread
@@ -63,10 +63,10 @@ function Effects.launch(from: Vector3, to: Vector3, seconds: number, count: numb
 			local progress = (os.clock() - startedAt) / seconds
 			if progress >= 1 then
 				connection:Disconnect()
-				rocket:Destroy()
+				ball:Destroy()
 				return
 			end
-			rocket.Position = from:Lerp(to, progress) + spread * math.sin(progress * math.pi)
+			ball.Position = from:Lerp(to, progress) + spread * math.sin(progress * math.pi)
 		end)
 	end
 end

@@ -1,5 +1,5 @@
 --!strict
--- Sorteia posicoes de explosivos em uma area. `random` devolve um numero de 0 a 1.
+-- Sorteia posicoes de frutas em uma area. `random` devolve um numero de 0 a 1.
 local Proximity = require("./Proximity")
 
 local Spawner = {}

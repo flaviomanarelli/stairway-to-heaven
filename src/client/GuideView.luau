@@ -1,6 +1,6 @@
 --!strict
--- Com a mochila cheia, mostra uma trilha ate a escada e uma seta sobre o destino.
--- Na escada, a seta passa para o detonador. Some ao depositar.
+-- Com o inventario cheio, mostra uma trilha ate a escada e uma seta sobre o destino.
+-- Na escada, a seta passa para o canhao. Some ao disparar.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -122,7 +122,7 @@ function GuideView.update(position: Vector3)
 		return
 	end
 	if position.Y > map.groundY + rules.onStairsHeight then
-		setArrow(map.detonator.Position)
+		setArrow(map.cannon.Position)
 		for _, chevron in chevrons do
 			setChevron(chevron, nil)
 		end

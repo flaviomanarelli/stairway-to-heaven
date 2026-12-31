@@ -31,7 +31,7 @@ function Climb.stepAt(steps: { Box }, x: number, y: number, z: number, maxHeight
 end
 
 -- Quantos degraus novos `step` rende. Conta os pulados entre duas leituras.
--- A subida so comeca pelos primeiros degraus: quem acabou de depositar esta no topo, e pisar
+-- A subida so comeca pelos primeiros degraus: quem acabou de disparar esta no topo, e pisar
 -- no ultimo degrau nao pode render a escada inteira.
 function Climb.newSteps(highest: number, step: number, count: number, startWithin: number): number
 	if step <= highest or step > count then

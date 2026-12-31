@@ -9,11 +9,13 @@ local CeilingView = require(script.CeilingView)
 local ClientMap = require(script.ClientMap)
 local ClimbView = require(script.ClimbView)
 local Config = require(ReplicatedStorage.Shared.Data.Config)
-local DepositShow = require(script.DepositShow)
-local ExplosivesView = require(script.ExplosivesView)
+local ShotShow = require(script.ShotShow)
+local Fruits = require(ReplicatedStorage.Shared.Logic.Fruits)
+local FruitsView = require(script.FruitsView)
 local GuideView = require(script.GuideView)
 local Hud = require(script.Hud)
 local LaunchFlight = require(script.LaunchFlight)
+local Progression = require(ReplicatedStorage.Shared.Logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local SlideRide = require(script.SlideRide)
 local Sounds = require(script.Sounds)
@@ -25,20 +27,27 @@ local state: Remotes.RunState? = nil
 local wasFull = false
 local shownPercent = 0
 
-local function shownLoad(current: Remotes.RunState): number
-	return math.min(current.load + ExplosivesView.unconfirmedCount(), current.backpack)
+local slots = Config.Inventory.slots
+
+-- Frutas do servidor mais as que a tela ja mostrou como recolhidas
+local function shownFruits(current: Remotes.RunState): Fruits.Counts
+	local counts = table.clone(current.fruits)
+	for kind, amount in FruitsView.unconfirmedCounts() do
+		counts[kind] += amount
+	end
+	return counts
 end
 
-local callbacks: ExplosivesView.Callbacks = {
+local callbacks: FruitsView.Callbacks = {
 	hasRoom = function()
-		return state ~= nil and shownLoad(state) < state.backpack
+		return state ~= nil and Fruits.count(shownFruits(state)) < slots
 	end,
-	onTaken = function()
-		Sounds.pickup()
-		Hud.pulseBackpack()
+	onTaken = function(kind)
+		Sounds.pickup(kind)
+		Hud.pulseInventory()
 	end,
 	onFull = function()
-		Hud.notify(Texts.Notices.backpackFull)
+		Hud.notify(Texts.Notices.inventoryFull)
 	end,
 }
 
@@ -50,7 +59,7 @@ local map = ClientMap.load()
 ClimbView.start(map)
 GuideView.start(map)
 CeilingView.start(map)
-DepositShow.start(map)
+ShotShow.start(map)
 
 local function playerPosition(): Vector3?
 	local character = Players.LocalPlayer.Character
@@ -63,12 +72,12 @@ SlideRide.start(map, function(look, up)
 	BlastCamera.turnTo(playerPosition, look, up)
 end)
 
-local function onDeposit(deposit: Remotes.DepositResult)
+local function onShot(shot: Remotes.ShotResult)
 	ClimbView.reset()
 	GuideView.setActive(false)
-	DepositShow.play(deposit, playerPosition, function()
-		shownPercent = deposit.percent
-		local percent = math.floor(deposit.percent)
+	ShotShow.play(shot, playerPosition, function()
+		shownPercent = shot.percent
+		local percent = Progression.shownPercent(shot.percent)
 		Hud.notify(TextFormat.fill(Texts.Notices.blast, { porcentagem = percent }))
 	end, function(seconds)
 		Hud.notify(TextFormat.fill(Texts.Notices.countdown, { segundos = seconds }))
@@ -79,7 +88,7 @@ local function onLaunch(player: Player, target: CFrame, seconds: number)
 	Sounds.flight()
 	LaunchFlight.play(player, target, seconds)
 	if player == Players.LocalPlayer then
-		DepositShow.finish(playerPosition, target.LookVector)
+		ShotShow.finish(playerPosition, target.LookVector)
 	end
 end
 
@@ -107,10 +116,14 @@ Remotes.floorUpdate().OnClientEvent:Connect(function(update: Remotes.FloorUpdate
 	-- O estado vem antes: a mesma mensagem confirma as coletas que ele ja conta
 	state = update.state or state
 	for _, id in update.collected do
-		ExplosivesView.confirm(id, callbacks)
+		FruitsView.confirm(id, callbacks)
+	end
+	if update.restarted then
+		-- As frutas do novo comeco vem nesta mesma mensagem
+		FruitsView.clear()
 	end
 	for _, item in update.spawned do
-		ExplosivesView.add(item.id, item.position)
+		FruitsView.add(item.id, item.position, item.kind)
 	end
 	if update.lost then
 		Hud.notify(TextFormat.fill(Texts.Notices.loadLost, { quantidade = update.lost }))
@@ -120,7 +133,7 @@ Remotes.floorUpdate().OnClientEvent:Connect(function(update: Remotes.FloorUpdate
 	end
 	if update.finalBlast then
 		local isOwner = update.finalBlast.owner == Players.LocalPlayer
-		DepositShow.finalBlast(isOwner)
+		ShotShow.finalBlast(isOwner)
 		if isOwner then
 			Hud.clearNotice()
 		end
@@ -135,22 +148,22 @@ Remotes.floorUpdate().OnClientEvent:Connect(function(update: Remotes.FloorUpdate
 	if update.restarted then
 		onRestarted()
 	end
-	if update.otherBlast then
-		task.spawn(DepositShow.playForOther, update.otherBlast)
+	if update.otherShot then
+		task.spawn(ShotShow.playForOther, update.otherShot)
 	end
-	if update.deposit then
-		task.spawn(onDeposit, update.deposit)
+	if update.shot then
+		task.spawn(onShot, update.shot)
 	end
 end)
 
--- Avisa no instante em que enche, sem esperar o jogador encostar em outro explosivo
-local function watchBackpack(current: Remotes.RunState)
-	local load = shownLoad(current)
-	local isFull = load >= current.backpack
+-- Avisa no instante em que enche, sem esperar o jogador encostar em outra fruta
+local function watchInventory(shown: Fruits.Counts)
+	local count = Fruits.count(shown)
+	local isFull = count >= slots
 	if isFull and not wasFull then
-		Hud.notify(Texts.Notices.backpackFull)
+		Hud.notify(Texts.Notices.inventoryFull)
 		GuideView.setActive(true)
-	elseif load == 0 and GuideView.isActive() then
+	elseif count == 0 and GuideView.isActive() then
 		GuideView.setActive(false)
 	end
 	wasFull = isFull
@@ -161,13 +174,14 @@ RunService.RenderStepped:Connect(function(deltaTime)
 		local position = playerPosition()
 		-- Com o andar concluido o servidor nao aceita mais coleta nem degrau
 		local isPlaying = state.percent < 100
-		ExplosivesView.update(deltaTime, if isPlaying then position else nil, callbacks)
+		FruitsView.update(deltaTime, if isPlaying then position else nil, callbacks)
 		if position and isPlaying then
 			ClimbView.update(position)
 			GuideView.update(position)
 		end
-		watchBackpack(state)
-		Hud.show(state, shownLoad(state), shownPercent)
+		local shown = shownFruits(state)
+		watchInventory(shown)
+		Hud.show(state, shown, shownPercent)
 	end
 	Hud.update()
 end)

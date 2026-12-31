@@ -1,5 +1,5 @@
 --!strict
--- Tempos da explosao final. O servidor conta por aqui; o cliente so encena.
+-- Tempos do disparo final. O servidor conta por aqui; o cliente so encena.
 local Finale = {}
 
 export type Rules = {
@@ -8,7 +8,7 @@ export type Rules = {
 	read FinalBlast: { read launchDelaySeconds: number, read flightSeconds: number },
 }
 export type Phase = "countdown" | "blast" | "flight" | "done"
--- Segundos desde o deposito que completou a meta
+-- Segundos desde o disparo que completou a meta
 export type Timing = { blastAt: number, launchAt: number, landAt: number }
 
 -- A ultima carga explode e o teto passa pelos estagios antes da contagem.

@@ -65,13 +65,20 @@ function Sounds.start()
 	folder.Parent = SoundService
 end
 
--- O tom sobe em coletas seguidas
-function Sounds.pickup()
+-- O tom sobe em coletas seguidas, e as frutas raras tocam mais notas
+function Sounds.pickup(kind: number)
 	local now = os.clock()
 	local continues = now - lastPickupAt <= rules.pickup.streakSeconds
 	streak = if continues then math.min(streak + 1, rules.pickup.maxPitchSteps) else 0
 	lastPickupAt = now
-	play("Pickup", rules.pickup.basePitch + rules.pickup.pitchStep * streak, 1)
+	local base = rules.pickup.basePitch + rules.pickup.pitchStep * streak
+	for index, note in rules.pickup.notes[kind] do
+		if index == 1 then
+			play("Pickup", base * note, 1)
+		else
+			task.delay((index - 1) * rules.pickup.noteSeconds, play, "Pickup", base * note, 1)
+		end
+	end
 end
 
 -- `progress` vai de 0, no pe da escada, a 1, no topo

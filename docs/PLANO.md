@@ -1,14 +1,14 @@
 # Plano do protótipo 2: frutas e canhão no andar 1
 
-Segue o `docs/GDD.md`, versão 4. Substitui o plano do protótipo 1, que continua no Git na tag `prototipo-1`.
+Segue o `docs/GDD.md`, versão 5. Substitui o plano do protótipo 1, que continua no Git na tag `prototipo-1`.
 
-**Situação:** aguardando aprovação. Nada foi programado. Cada etapa também espera aprovação antes da seguinte.
+**Situação:** plano aprovado em 31 de dezembro de 2026, com etapas 1 e 2 liberadas e prontas para sua conferência. Cada etapa seguinte espera aprovação.
 
 ## Resultado esperado
 
 Até 5 jogadores entram no andar 1 em mapa cinza. Cada um recolhe maçãs, bananas e melancias, vê no inventário a energia que terá, sobe a escada, dispara o canhão e vê o teto quebrar em 20/50/75/100%. No disparo final, é lançado à plataforma de cima, onde pode recomeçar.
 
-**Fora do protótipo 2:** dados salvos, base e elevador, minas, andares 2 e 3, checagem de velocidade, loja, sons finais, modelo 3D do canhão e arte do mapa. Sair do jogo zera tudo.
+**Fora do protótipo 2:** dados salvos, base e elevador, minas, andares 2 e 3, checagem de velocidade, loja, sons finais, modelo 3D do canhão e a arte do tema Pomar (o mapa segue cinza). Sair do jogo zera tudo.
 
 ## 1. O que fica, o que muda e o que sai
 
@@ -35,7 +35,8 @@ Até 5 jogadores entram no andar 1 em mapa cinza. Cada um recolhe maçãs, banan
 | `FloorRun.collect()` soma 1 | `collect(raridade)` ocupa 1 espaço e soma 1, 3 ou 10 à carga |
 | `FloorRun.deposit()` entrega a carga | `shoot()` entrega carga × força |
 | Força começa em 0 | Começa em 100 |
-| Meta de 100 explosivos | 25 mil de energia |
+| Meta de 100 explosivos | 18 mil de energia |
+| Rachaduras a partir de 20% | A partir do primeiro disparo |
 | Tamanho da explosão pela carga | Pela porcentagem da meta que o disparo cumpriu |
 | Mochila na tela | 3 frutas com quantidade, espaços, carga e energia prevista |
 | Eventos `deposit` e `otherBlast` | `shot` e `otherShot`; a fruta enviada ao dono leva a raridade |
@@ -43,7 +44,7 @@ Até 5 jogadores entram no andar 1 em mapa cinza. Cada um recolhe maçãs, banan
 ### Sai
 
 - **Velocidade progressiva:** `Progression.speed`, `Config.Speed`, `FloorRun.speed`, o campo `collected`, o campo `speed` dos eventos, `applySpeed` a cada coleta, o rótulo "Velocidade" e os testes de velocidade. Fica uma única velocidade, 20, aplicada quando o personagem nasce.
-- **Mochila que cresce:** `Progression.backpack`, `Config.Backpack`, o destaque do novo tamanho na interface e seus testes. Ficam 25 espaços fixos.
+- **Mochila que cresce:** `Progression.backpack`, `Config.Backpack`, o destaque do novo tamanho na interface e seus testes. Ficam 15 espaços fixos.
 - **Aparência antiga:** foguete, bombinha, bomba de tinta e textos com "detone", "mochila" e "explosivo".
 
 ## 2. Etapas
@@ -55,7 +56,7 @@ O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 **Antes de tudo:** você salva uma cópia do place com o mapa atual (*File > Save to File As*). A tag `prototipo-1` procura os nomes antigos, e o mapa não está no Git: sem a cópia, o protótipo 1 não abre mais.
 
 **Arquivos**
-- `src/shared/Data/Config.luau` e `Texts.luau`: números e textos do GDD 4.
+- `src/shared/Data/Config.luau` e `Texts.luau`: números e textos do GDD 5.
 - `src/shared/Logic/Fruits.luau` (novo): sorteio da raridade, quantidades iniciais e carga de um inventário.
 - `src/shared/Logic/Progression.luau`: sai velocidade e mochila; entra a energia do disparo e seu tamanho pela porcentagem.
 - `src/shared/Logic/FloorRun.luau`: inventário por raridade, `shoot()` e força inicial 100.
@@ -64,10 +65,11 @@ O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 - **Mapa, pelo MCP:** renomear `Detonator` para `Cannon` e `ExplosiveArea` para `FruitArea`. `MineArea` não é exigida no andar 1.
 
 **Testes**
-- 15 maçãs, 8 bananas e 2 melancias dão carga 59; com força 150, energia 8.850.
-- O 26º item é recusado, seja qual for a raridade.
+- 9 maçãs, 5 bananas e 1 melancia dão carga 34; com força 150, energia 5.100.
+- O 16º item é recusado, seja qual for a raridade.
 - Começo com exatamente 42, 15 e 3 frutas; em 100 mil sorteios, a chance fica perto de 70/25/5.
 - Força 100, 150, 200 e 250 após cada subida; disparo vazio não rearma degraus.
+- O primeiro disparo mostra as rachaduras abaixo de 20%, e o segundo não as repete.
 - Estágios corretos com energia; o excesso não passa de 100%; o andar é liberado uma única vez.
 - Cair perde só as frutas; recomeçar volta à força 100.
 - 8.850, 25 mil e 1,2 mi aparecem como no GDD.
@@ -82,9 +84,10 @@ O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 
 **Arquivos**
 - `src/server/FloorService.luau`: sorteia e envia a raridade; a fruta recolhida volta em outro ponto após 2 s, com novo sorteio.
-- `src/client/FruitsView.luau`: formas simples, separadas do resto para trocar pelos modelos na etapa 5.
+- `src/client/FruitShapes.luau` (novo): formas simples, separadas do resto para trocar pelos modelos na etapa 5.
+- `src/client/FruitsView.luau`: usa essas formas e refaz as frutas no recomeço.
 - `src/client/Sounds.luau`: tom diferente para cada raridade.
-- `src/shared/Data/Config.luau`: raio de coleta (lacuna 1).
+- `src/shared/Data/Config.luau`: raio de coleta de 3 studs.
 
 **Formas provisórias**, reconhecíveis também sem cor:
 
@@ -119,7 +122,7 @@ O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 **Como você confere**
 1. Recolha uma de cada: as quantidades sobem para 1, 1 e 1, e a carga para 14.
 2. Suba a escada: a energia prevista cresce a cada degrau.
-3. Encha com 25: aparecem o aviso e a trilha até a escada; a fruta seguinte fica no chão.
+3. Encha com 15: aparecem o aviso e a trilha até a escada; a fruta seguinte fica no chão.
 4. No celular, em pé e deitado: tudo legível, sem cobrir o direcional, o pulo ou o bloco de recomeço.
 
 ### Etapa 4: canhão e disparo
@@ -147,7 +150,7 @@ O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 
 **Arquivos**
 - Três modelos, cada um com menos de 500 triângulos, sem scripts, sem marcas e sem colisão.
-- `src/client/FruitsView.luau` e `ShotShow.luau`: usam os modelos no lugar das formas simples.
+- `src/client/FruitShapes.luau` e `ShotShow.luau`: usam os modelos no lugar das formas simples.
 
 **Como faço:** mostro primeiro a maçã, para você aprovar o estilo. Depois faço as outras duas. A origem dos modelos é a lacuna 9.
 
@@ -161,27 +164,27 @@ O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 
 ## 3. Contradições e lacunas do GDD
 
-Cada sugestão é o que farei se você aprovar o plano sem mudar nada. Os números vêm de uma simulação simples minha, com 300 partidas por caso e 22 segundos por volta fora da coleta. Servem como sinal, não como prova.
+Todas decididas em 31 de dezembro de 2026 e incluídas no GDD 5 quando mudam regra do jogo. Os números vêm de uma simulação simples, com 300 partidas por caso e 22 segundos por volta fora da coleta. Servem como sinal, não como prova.
 
-**Precisam da sua decisão antes da etapa 1**
+**Números**
 
-1. **Desviar das comuns quase não é possível.** O raio de coleta atual é 5 studs, com frutas a 7 uma da outra: 61% da área recolhe algo. *Sugestão:* raio 3, que baixa para 24%.
-2. **Escolher frutas não compensa com 25 mil.** Quem escolhe leva 99 s, e quem pega a mais próxima, 96 s, porque os dois costumam precisar de 3 disparos. Com 22 mil, quem escolhe termina em 2 na maioria das vezes: 81 s contra 95 s. *Sugestão:* 22 mil no andar 1. Isso muda a tabela do GDD, que prevê 3 disparos.
+1. **Desviar das comuns quase não é possível.** O raio de coleta atual é 5 studs, com frutas a 7 uma da outra: 61% da área recolhe algo. *Decidido:* raio 3, que baixa para 24%.
+2. **Escolher frutas não compensa com 25 mil.** Quem escolhe leva 99 s, e quem pega a mais próxima, 96 s, porque cabe fruta demais no inventário de 25. *Decidido:* 15 espaços e 18 mil no andar 1. Quem escolhe passa a levar 90 s, contra 99 s: cerca de 10% mais rápido.
 
 **Regras que faltam**
 
-3. **Energia que passa de 100%.** O GDD não diz se sobra para o próximo andar. *Sugestão:* o excesso se perde, como hoje, mas o número grande mostra a energia inteira.
-4. **Base.** Cair leva ao andar 0, que não existe neste protótipo. *Sugestão:* manter a volta à chegada do andar 1.
-5. **"A força nunca diminui" e o bloco de recomeço.** *Sugestão:* o bloco é só ferramenta de teste e volta a força a 100.
-6. **Números abreviados.** Não está dito quando abreviar nem como arredondar. *Sugestão:* inteiro até 9.999; depois, uma casa decimal, sempre para baixo, para não mostrar a meta antes da hora.
-7. **Disparo dos outros jogadores.** Não está dito se eles veem as suas frutas. *Sugestão:* sim, em quantidade reduzida e nas cores certas.
-8. **Disparo de 1 fruta rearma a escada.** Dá para ganhar força quase sem recolher. No andar 1 é mais lento que jogar normalmente. *Sugestão:* não mexer agora e rever junto com os dados salvos.
+3. **Energia que passa de 100%.** O GDD não diz se sobra para o próximo andar. *Decidido:* o excesso se perde, como hoje, mas o número grande mostra a energia inteira.
+4. **Base.** Cair leva ao andar 0, que não existe neste protótipo. *Decidido:* manter a volta à chegada do andar 1.
+5. **"A força nunca diminui" e o bloco de recomeço.** *Decidido:* o bloco é só ferramenta de teste e volta a força a 100.
+6. **Números abreviados.** Não está dito quando abreviar nem como arredondar. *Decidido:* inteiro até 9.999; depois, uma casa decimal, sempre para baixo, para não mostrar a meta antes da hora.
+7. **Disparo dos outros jogadores.** Não está dito se eles veem as suas frutas. *Decidido:* sim, em quantidade reduzida e nas cores certas.
+8. **Disparo de 1 fruta rearma a escada.** Dá para ganhar força quase sem recolher. No andar 1 é mais lento que jogar normalmente. *Decidido:* não mexer agora e rever junto com os dados salvos.
 
 **Modelos e mapa**
 
-9. **Origem dos modelos 3D.** O GDD não diz de onde vêm. *Sugestão:* gerar no Studio com limite de 500 triângulos e guardar os arquivos no Git. Isso pode criar assets na sua conta Roblox, então peço autorização antes. Se o resultado não servir, monto com peças simples.
-10. **Modelo do canhão.** O GDD o descreve como brinquedo de festa, mas seu pedido só inclui as frutas. *Sugestão:* peças simples neste protótipo.
-11. **`MineArea` em todos os andares.** A lista de nomes a exige, mas as minas só começam no andar 2. *Sugestão:* exigir só do andar 2 em diante.
+9. **Origem dos modelos 3D.** O GDD não diz de onde vêm. *Decidido:* gerar no Studio com limite de 500 triângulos e guardar os arquivos no Git. Isso pode criar assets na sua conta Roblox. *Decidido:* pedir autorização ao chegar à etapa 5. Se o resultado não servir, monto com peças simples.
+10. **Modelo do canhão.** O GDD o descreve como brinquedo de festa, mas seu pedido só inclui as frutas. *Decidido:* peças simples neste protótipo.
+11. **`MineArea` em todos os andares.** A lista de nomes a exige, mas as minas só começam no andar 2. *Decidido:* exigir só do andar 2 em diante.
 
 ## 4. Riscos
 

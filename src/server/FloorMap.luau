@@ -9,10 +9,10 @@ local FloorMap = {}
 
 export type FloorMap = {
 	steps: { BasePart },
-	detonator: BasePart,
+	cannon: BasePart,
 	slide: BasePart,
 	arrival: BasePart,
-	explosiveArea: BasePart,
+	fruitArea: BasePart,
 	-- Um modelo por estagio do teto; a chave e a porcentagem
 	ceiling: { [number]: Model },
 	nextArrival: BasePart,
@@ -63,10 +63,10 @@ function FloorMap.load(): FloorMap
 
 	local map: FloorMap = {
 		steps = steps,
-		detonator = part("Tower/Floor01/Detonator"),
+		cannon = part("Tower/Floor01/Cannon"),
 		slide = part("Tower/Floor01/Slide/Ramp"),
 		arrival = part("Tower/Floor01/Arrival"),
-		explosiveArea = part("Tower/Floor01/ExplosiveArea"),
+		fruitArea = part("Tower/Floor01/FruitArea"),
 		ceiling = ceiling,
 		nextArrival = part("Tower/Floor02/Arrival"),
 		restart = part("Tower/Floor02/Restart"),

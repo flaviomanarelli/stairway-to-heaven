@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Data.Config)
+local Fruits = require(ReplicatedStorage.Shared.Logic.Fruits)
+local Progression = require(ReplicatedStorage.Shared.Logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local TextFormat = require(ReplicatedStorage.Shared.Logic.TextFormat)
 local Texts = require(ReplicatedStorage.Shared.Data.Texts)
@@ -18,26 +20,23 @@ local FILL = Color3.fromRGB(0, 140, 255)
 local FILL_FULL = Color3.fromRGB(255, 120, 0)
 local CEILING = Color3.fromRGB(255, 190, 0)
 local NOTICE = Color3.fromRGB(190, 60, 0)
-local HIGHLIGHT = "FFE14D"
 local GAIN = "7CFF8A"
 local FONT = Font.fromEnum(Enum.Font.BuilderSansBold)
 
 local bar: Frame
 local fill: Frame
-local backpackLabel: TextLabel
+local inventoryLabel: TextLabel
 local pulse: UIScale
-local speedLabel: TextLabel
+local loadLabel: TextLabel
 local strengthLabel: TextLabel
 local ceilingLabel: TextLabel
 local notice: TextLabel
 local ceilingFill: Frame
 local noticeEndsAt = 0
--- Ganho de forca da subida atual e destaque do novo tamanho da mochila
-local lastStrength = 0
+-- Ganho de forca da subida atual
+local lastStrength: number? = nil
 local strengthGain = 0
 local strengthGainEndsAt = 0
-local lastBackpack = 0
-local backpackHighlightEndsAt = 0
 
 local function corner(parent: GuiObject, radius: number)
 	local item = Instance.new("UICorner")
@@ -156,7 +155,7 @@ function Hud.start(isShakeOn: () -> boolean, setShakeOn: (boolean) -> ())
 	list.Parent = column
 
 	bar = Instance.new("Frame")
-	bar.Name = "Backpack"
+	bar.Name = "Inventory"
 	bar.LayoutOrder = 1
 	bar.Size = UDim2.new(0.8, 0, 0, 40)
 	bar.BackgroundColor3 = BACKGROUND
@@ -171,10 +170,10 @@ function Hud.start(isShakeOn: () -> boolean, setShakeOn: (boolean) -> ())
 	fill.BorderSizePixel = 0
 	fill.Parent = bar
 	corner(fill, 12)
-	backpackLabel = label("Label", 24, bar)
-	backpackLabel.Size = UDim2.fromScale(1, 1)
-	backpackLabel.ZIndex = 2
-	backpackLabel.RichText = true
+	inventoryLabel = label("Label", 24, bar)
+	inventoryLabel.Size = UDim2.fromScale(1, 1)
+	inventoryLabel.ZIndex = 2
+	inventoryLabel.RichText = true
 	pulse = Instance.new("UIScale")
 	pulse.Parent = bar
 
@@ -191,7 +190,7 @@ function Hud.start(isShakeOn: () -> boolean, setShakeOn: (boolean) -> ())
 	row.FillDirection = Enum.FillDirection.Horizontal
 	row.SortOrder = Enum.SortOrder.LayoutOrder
 	row.Parent = stats
-	speedLabel = statLabel("Speed", 1, 0.34, stats)
+	loadLabel = statLabel("Load", 1, 0.34, stats)
 	strengthLabel = statLabel("Strength", 2, 0.38, stats)
 	ceilingLabel = statLabel("Ceiling", 3, 0.28, stats)
 
@@ -223,46 +222,43 @@ end
 
 local function trackGains(state: Remotes.RunState)
 	local now = os.clock()
-	if state.strength > lastStrength then
+	local last = lastStrength or state.strength
+	if state.strength > last then
 		if now >= strengthGainEndsAt then
 			strengthGain = 0
 		end
-		strengthGain += state.strength - lastStrength
+		strengthGain += state.strength - last
 		strengthGainEndsAt = now + highlightSeconds
 	end
 	lastStrength = state.strength
-	if lastBackpack > 0 and state.backpack > lastBackpack then
-		backpackHighlightEndsAt = now + highlightSeconds
-		Hud.pulseBackpack()
-	end
-	lastBackpack = state.backpack
 end
 
--- `load` pode incluir coletas ainda nao confirmadas, para o numero acompanhar o pulso
+-- `fruits` pode incluir coletas ainda nao confirmadas, para o numero acompanhar o pulso
 -- `percent` so muda no instante da explosao, um pouco depois do servidor
-function Hud.show(state: Remotes.RunState, load: number, percent: number)
+function Hud.show(state: Remotes.RunState, fruits: Fruits.Counts, percent: number)
 	trackGains(state)
 	local now = os.clock()
-	local ratio = math.clamp(load / state.backpack, 0, 1)
+	local slots = Config.Inventory.slots
+	local count = math.min(Fruits.count(fruits), slots)
+	local ratio = count / slots
 	fill.Size = UDim2.fromScale(ratio, 1)
 	fill.BackgroundColor3 = if ratio >= 1 then FILL_FULL else FILL
-	local size = tostring(state.backpack)
-	if now < backpackHighlightEndsAt then
-		size = colored(`<font size="30">{size}</font>`, HIGHLIGHT)
-	end
-	backpackLabel.Text = TextFormat.fill(Texts.Hud.backpack, { atual = load, maximo = size })
-	speedLabel.Text = TextFormat.fill(Texts.Hud.speed, { valor = math.round(state.speed) })
-	local strength = TextFormat.fill(Texts.Hud.strength, { valor = state.strength })
+	inventoryLabel.Text = TextFormat.fill(Texts.Hud.inventory, { atual = count, maximo = slots })
+	local load = TextFormat.short(Fruits.load(Config.Fruits.kinds, fruits), Texts.Units)
+	loadLabel.Text = TextFormat.fill(Texts.Hud.load, { valor = load })
+	local strength = TextFormat.short(state.strength, Texts.Units)
+	strength = TextFormat.fill(Texts.Hud.strength, { valor = strength })
 	if now < strengthGainEndsAt then
 		local gain = TextFormat.fill(Texts.Hud.strengthGain, { valor = strengthGain })
 		strength ..= " " .. colored(gain, GAIN)
 	end
 	strengthLabel.Text = strength
-	ceilingLabel.Text = TextFormat.fill(Texts.Hud.ceiling, { porcentagem = math.floor(percent) })
+	ceilingLabel.Text =
+		TextFormat.fill(Texts.Hud.ceiling, { porcentagem = Progression.shownPercent(percent) })
 	ceilingFill.Size = UDim2.fromScale(percent / 100, 1)
 end
 
-function Hud.pulseBackpack()
+function Hud.pulseInventory()
 	pulse.Scale = feedback.hudPulseScale
 	local info = TweenInfo.new(feedback.hudPulseSeconds, Enum.EasingStyle.Quad)
 	TweenService:Create(pulse, info, { Scale = 1 }):Play()

@@ -1,81 +1,43 @@
 --!strict
--- Desenha os explosivos deste jogador e responde na hora a coleta. A resposta e so visual:
--- quem decide e o servidor, e sem confirmacao o explosivo volta ao chao.
+-- Desenha as frutas deste jogador e responde na hora a coleta. A resposta e so visual:
+-- quem decide e o servidor, e sem confirmacao a fruta volta ao chao.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Data.Config)
+local FruitShapes = require(script.Parent.FruitShapes)
+local Fruits = require(ReplicatedStorage.Shared.Logic.Fruits)
 
-local ExplosivesView = {}
+local FruitsView = {}
 
 export type Callbacks = {
 	hasRoom: () -> boolean,
-	onTaken: () -> (),
+	onTaken: (kind: number) -> (),
 	onFull: () -> (),
 }
-type Piece = { part: Part, size: Vector3, offset: CFrame }
 type Item = {
+	kind: number,
 	position: Vector3,
-	pieces: { Piece },
+	shape: FruitShapes.Shape,
 	mode: "ground" | "hop" | "hidden",
 	modeTime: number,
 	confirmed: boolean,
 	phase: number,
 }
 
-local rules = Config.Explosives
+local rules = Config.Fruits
 local feedback = Config.PickupFeedback
-local colors = Config.ExplosiveColors
-local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
 
 local folder = Instance.new("Folder")
-folder.Name = "MyExplosives"
+folder.Name = "MyFruits"
 folder.Parent = Workspace
 
 local items: { [number]: Item } = {}
-local unconfirmed = 0
-
-local function piece(shape: Enum.PartType, color: string, size: Vector3, offset: CFrame): Piece
-	local part = Instance.new("Part")
-	part.Shape = shape
-	part.Color = Color3.fromHex(color)
-	part.Material = Enum.Material.SmoothPlastic
-	part.Size = size
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.CastShadow = false
-	part.Parent = folder
-	return { part = part, size = size, offset = offset }
-end
-
--- Tres formas simples: foguete, bombinha e bomba de tinta. A base fica em y = 0.
-local function build(id: number): { Piece }
-	local kind = id % 3
-	if kind == 0 then
-		local body = CFrame.new(0, 1.7, 0) * UPRIGHT
-		return {
-			piece(Enum.PartType.Cylinder, colors.rocketBody, Vector3.new(2.6, 1.4, 1.4), body),
-			piece(Enum.PartType.Ball, colors.rocketTip, Vector3.one * 1.7, CFrame.new(0, 3.2, 0)),
-		}
-	elseif kind == 1 then
-		local body = CFrame.new(0, 1.2, 0) * UPRIGHT
-		local fuse = CFrame.new(0, 2.6, 0) * UPRIGHT
-		return {
-			piece(Enum.PartType.Cylinder, colors.crackerBody, Vector3.new(1.8, 2, 2), body),
-			piece(Enum.PartType.Cylinder, colors.crackerFuse, Vector3.new(1.2, 0.6, 0.6), fuse),
-		}
-	end
-	return {
-		piece(Enum.PartType.Ball, colors.paintBody, Vector3.one * 2.5, CFrame.new(0, 1.5, 0)),
-		piece(Enum.PartType.Block, colors.paintCap, Vector3.one * 0.9, CFrame.new(0, 2.9, 0)),
-	}
-end
+local unconfirmed = Fruits.empty(rules.kinds)
 
 local function draw(item: Item, height: number, turn: number, scale: number)
 	local base = CFrame.new(item.position + Vector3.yAxis * height) * CFrame.Angles(0, turn, 0)
-	for _, each in item.pieces do
+	for _, each in item.shape.pieces do
 		local offset = each.offset
 		each.part.CFrame = base * CFrame.new(offset.Position * scale) * offset.Rotation
 		each.part.Size = each.size * scale
@@ -83,22 +45,38 @@ local function draw(item: Item, height: number, turn: number, scale: number)
 end
 
 local function remove(id: number, item: Item)
-	for _, each in item.pieces do
+	for _, each in item.shape.pieces do
 		each.part:Destroy()
 	end
 	items[id] = nil
 end
 
+-- Tira todas as frutas, para o recomeco
+function FruitsView.clear()
+	for id, item in items do
+		remove(id, item)
+	end
+	unconfirmed = Fruits.empty(rules.kinds)
+end
+
 local function setVisible(item: Item, visible: boolean)
-	for _, each in item.pieces do
+	for _, each in item.shape.pieces do
 		each.part.Transparency = if visible then 0 else 1
+	end
+	for _, effect in item.shape.effects do
+		effect.Enabled = visible
 	end
 end
 
-function ExplosivesView.add(id: number, position: Vector3)
+function FruitsView.add(id: number, position: Vector3, kind: number)
+	local shape = FruitShapes.build(kind)
+	for _, each in shape.pieces do
+		each.part.Parent = folder
+	end
 	items[id] = {
+		kind = kind,
 		position = position,
-		pieces = build(id),
+		shape = shape,
 		mode = "ground",
 		modeTime = 0,
 		confirmed = false,
@@ -106,12 +84,12 @@ function ExplosivesView.add(id: number, position: Vector3)
 	}
 end
 
--- Coletas ja mostradas na tela que o servidor ainda nao confirmou
-function ExplosivesView.unconfirmedCount(): number
+-- Coletas de cada raridade ja mostradas na tela que o servidor ainda nao confirmou
+function FruitsView.unconfirmedCounts(): Fruits.Counts
 	return unconfirmed
 end
 
-function ExplosivesView.confirm(id: number, callbacks: Callbacks)
+function FruitsView.confirm(id: number, callbacks: Callbacks)
 	local item = items[id]
 	if item == nil or item.confirmed then
 		return
@@ -120,10 +98,10 @@ function ExplosivesView.confirm(id: number, callbacks: Callbacks)
 	if item.mode == "ground" then
 		item.mode = "hop"
 		item.modeTime = 0
-		callbacks.onTaken()
+		callbacks.onTaken(item.kind)
 		return
 	end
-	unconfirmed -= 1
+	unconfirmed[item.kind] -= 1
 	if item.mode == "hidden" then
 		remove(id, item)
 	end
@@ -137,7 +115,7 @@ local function isTouching(item: Item, playerPosition: Vector3): boolean
 	return Vector3.new(offset.X, 0, offset.Z).Magnitude <= rules.clientPickupRadius
 end
 
-function ExplosivesView.update(deltaTime: number, playerPosition: Vector3?, callbacks: Callbacks)
+function FruitsView.update(deltaTime: number, playerPosition: Vector3?, callbacks: Callbacks)
 	for id, item in items do
 		item.modeTime += deltaTime
 		if item.mode == "ground" then
@@ -149,8 +127,8 @@ function ExplosivesView.update(deltaTime: number, playerPosition: Vector3?, call
 				if callbacks.hasRoom() then
 					item.mode = "hop"
 					item.modeTime = 0
-					unconfirmed += 1
-					callbacks.onTaken()
+					unconfirmed[item.kind] += 1
+					callbacks.onTaken(item.kind)
 				else
 					callbacks.onFull()
 				end
@@ -170,10 +148,10 @@ function ExplosivesView.update(deltaTime: number, playerPosition: Vector3?, call
 			end
 		elseif item.modeTime >= feedback.confirmSeconds then
 			item.mode = "ground"
-			unconfirmed -= 1
+			unconfirmed[item.kind] -= 1
 			setVisible(item, true)
 		end
 	end
 end
 
-return ExplosivesView
+return FruitsView
