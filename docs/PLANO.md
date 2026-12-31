@@ -1,237 +1,198 @@
-# Plano da menor versão jogável
+# Plano do protótipo 2: frutas e canhão no andar 1
 
-Segue o `docs/GDD.md`, versão 3. Plano aprovado em 30 de dezembro de 2026, com ajustes já incluídos. Etapas 1 e 2 liberadas; cada etapa seguinte espera aprovação.
+Segue o `docs/GDD.md`, versão 4. Substitui o plano do protótipo 1, que continua no Git na tag `prototipo-1`.
+
+**Situação:** aguardando aprovação. Nada foi programado. Cada etapa também espera aprovação antes da seguinte.
 
 ## Resultado esperado
 
-Até 5 jogadores entram em um mapa cinza com o andar 1. Cada um, com seu próprio progresso, recolhe explosivos, sobe a escada, detona a carga, vê o teto quebrar em 20/50/75/100%, desce pelo escorregador e repete até a explosão final. Depois dela, o servidor o lança a uma plataforma simples acima do teto, onde pode recomeçar.
+Até 5 jogadores entram no andar 1 em mapa cinza. Cada um recolhe maçãs, bananas e melancias, vê no inventário a energia que terá, sobe a escada, dispara o canhão e vê o teto quebrar em 20/50/75/100%. No disparo final, é lançado à plataforma de cima, onde pode recomeçar.
 
-**Fora desta versão:** checagem de velocidade, dados salvos, minas, base com elevador, andares 2 e 3, loja, sons e arte finais. Sair do jogo zera tudo.
+**Fora do protótipo 2:** dados salvos, base e elevador, minas, andares 2 e 3, checagem de velocidade, loja, sons finais, modelo 3D do canhão e arte do mapa. Sair do jogo zera tudo.
 
-### Simplificações só desta versão
+## 1. O que fica, o que muda e o que sai
 
-- Cair do prédio ou resetar leva ao ponto de chegada do andar 1, não à base, que ainda não existe.
-- `Tower/Floor02` tem só uma plataforma com `Arrival` e um bloco `Restart`. Pisar nele zera a partida do jogador, inclusive velocidade e força, para repetir o teste do primeiro minuto.
-- Liberar o andar e zerar o depósito juntos já vale na memória. O salvamento vem depois.
+### Fica igual
 
-## Decisões técnicas
+- **Autoridade:** o servidor lê a posição 10 vezes por segundo e decide tudo. O cliente não envia nenhum pedido.
+- **Regras puras:** `Climb`, `Route`, `Proximity`, `RateLimiter`, `TextFormat` e `Finale`, com seus testes.
+- **Subida:** cada degrau vale uma vez, só para cima, começando por um dos 3 primeiros.
+- **Teto:** estágios, sequência de 0,4 s, contagem de 3 s e teto sempre sólido no servidor.
+- **Movimento:** escorregador, queda, reset, voo final e recomeço.
+- **Câmera e tremor:** `BlastCamera`, `SpawnCamera`, `CameraShake`, `SlideRide`, `LaunchFlight`, `CeilingView` e `ClimbView`.
+- **Coleta:** resposta imediata no cliente, com a fruta voltando se o servidor não confirmar em 1 segundo.
+- **Mapa:** tamanhos e posições, inclusive os da escada.
 
-- **Sem pedidos do cliente.** O servidor lê a posição do personagem 10 vezes por segundo e decide coleta, degrau, detonação, queda e recomeço. Os RemoteEvents vão só do servidor para o cliente, então não há pedido a falsificar. O `RateLimiter` continua no projeto para quando houver.
-- **Checagens desta versão.** O servidor confere a distância e a frequência de cada coleta.
-- **Limite conhecido.** Sem checagem de velocidade, esta versão não barra teleporte nem speed hack. Por isso ela é só para teste fechado: a checagem é obrigatória antes de abrir ao público.
-- **Textos.** Todo texto que o jogador vê fica em `src/shared/Data/Texts.luau`, em português.
-- **Explosivos próprios.** O servidor sorteia as posições e as envia só ao dono. As peças existem apenas no cliente dele.
-- **Teto.** É sólido no servidor. Cada cliente mostra só o estágio do seu jogador. Na explosão final, o servidor conduz o personagem ancorado através do teto até `Floor02/Arrival` e então o solta.
-- **Regras puras recebem os números por parâmetro.** Assim rodam no Lune, e os números ficam só em `src/shared/Data`.
-- **Streaming.** `Floor01` e `Floor02` ficam como modelos persistentes, para o cliente sempre achar o teto e os degraus.
+### Muda
 
-## Etapa 1: números e regras puras
+| Hoje | Passa a ser |
+| --- | --- |
+| `Detonator` (mapa e código) | `Cannon` |
+| `ExplosiveArea` (mapa e código) | `FruitArea` |
+| `ExplosivesView.luau`, pasta `MyExplosives` | `FruitsView.luau`, pasta `MyFruits` |
+| `DepositShow.luau` | `ShotShow.luau` |
+| `Config.Explosives` e `ExplosiveColors` | `Config.Fruits`, com raridade, chance, valor, quantidade inicial e aparência |
+| `FloorRun.collect()` soma 1 | `collect(raridade)` ocupa 1 espaço e soma 1, 3 ou 10 à carga |
+| `FloorRun.deposit()` entrega a carga | `shoot()` entrega carga × força |
+| Força começa em 0 | Começa em 100 |
+| Meta de 100 explosivos | 25 mil de energia |
+| Tamanho da explosão pela carga | Pela porcentagem da meta que o disparo cumpriu |
+| Mochila na tela | 3 frutas com quantidade, espaços, carga e energia prevista |
+| Eventos `deposit` e `otherBlast` | `shot` e `otherShot`; a fruta enviada ao dono leva a raridade |
 
-Nenhuma mudança visível no jogo; é a base testada das outras etapas.
+### Sai
 
-**Arquivos**
-- `src/shared/Data/Config.luau` (editar): velocidade, mochila, força por degrau, meta do andar 1, estágios, 0,4 s por estágio, contagem de 3 s, raio e frequência máxima de coleta, frequência de leitura e quantidade, espaçamento e reaparecimento dos explosivos.
-- `src/shared/Data/Texts.luau` (novo): todos os textos do jogo, em português.
-- `src/shared/Logic/Progression.luau` (novo): velocidade, mochila, porcentagem da meta, estágio atual e lista de estágios cruzados por um depósito.
-- `src/shared/Logic/FloorRun.luau` (novo): estado de um jogador e as ações recolher, pisar em degrau, depositar, cair, concluir e recomeçar.
+- **Velocidade progressiva:** `Progression.speed`, `Config.Speed`, `FloorRun.speed`, o campo `collected`, o campo `speed` dos eventos, `applySpeed` a cada coleta, o rótulo "Velocidade" e os testes de velocidade. Fica uma única velocidade, 20, aplicada quando o personagem nasce.
+- **Mochila que cresce:** `Progression.backpack`, `Config.Backpack`, o destaque do novo tamanho na interface e seus testes. Ficam 25 espaços fixos.
+- **Aparência antiga:** foguete, bombinha, bomba de tinta e textos com "detone", "mochila" e "explosivo".
 
-**Testes**
-- `tests/progression.luau`
-  - velocidade 16 com 0 explosivos, cerca de 20,0 com 25 e 24,6 com 100;
-  - velocidade sempre crescente e nunca acima de 48;
-  - mochila de 25 com força 0, 39 com 50 e 45 com 100;
-  - estágio correto em 19/20, 49/50, 74/75 e 99/100%;
-  - de 25% para 64% cruza só o 50; de 64% para 100% cruza 75 e 100, nessa ordem.
-- `tests/floor_run.luau`
-  - mochila cheia recusa o explosivo e não aumenta a velocidade;
-  - cada degrau vale uma vez, só para cima; descer, parar ou pular no mesmo não rende;
-  - a subida só começa pelos primeiros degraus, para quem acabou de depositar no topo não ganhar a escada inteira ao pisar no último;
-  - em alta velocidade, os degraus pulados entre duas leituras contam;
-  - depósito com ao menos 1 explosivo rearma os degraus; depósito vazio não faz nada;
-  - depósito esvazia a mochila e nunca passa da meta;
-  - 100% libera o próximo andar e zera o depósito na mesma ação, uma única vez;
-  - depois de concluir, o detonador não aceita carga;
-  - cair perde só a carga e mantém força, velocidade e depósito;
-  - recomeçar volta tudo ao início; dois jogadores não se misturam;
-  - partida perfeita termina em 3 depósitos: 25, 39 e 36.
+## 2. Etapas
 
-**Como você confere**
-1. No terminal, na pasta do projeto, rode `lune run check`: deve terminar em `APROVADO`, com os casos novos marcados `ok`.
-2. No Studio, com `rojo serve` conectado, veja `Progression` e `FloorRun` em `ReplicatedStorage > Shared > Logic`.
-3. Aperte Play: o jogo abre como antes, sem erros no Output.
+### Etapa 1: regras e testes
 
-## Etapa 2: mapa cinza
+O jogo continua jogável ao fim dela, ainda com a aparência antiga.
 
-Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scripts dentro do mapa.
-
-**No Workspace**
-- `Tower/Floor01`: piso elevado de cerca de 160 × 120 studs, com dois lados abertos por onde dá para cair do prédio.
-- `Steps`, de `Step01` a `Step50`: cada um sobe 1,5 stud e avança 2,6, cerca de 3 studs de percurso, como na simulação.
-- `Detonator`: plataforma no topo da escada, com corrimão alto e barreira invisível, também ao longo da escada.
-- `Slide`: do detonador até perto da área de explosivos.
-- `Ceiling`: `Stage0`, `Stage20`, `Stage50` e `Stage75`, em cinzas diferentes, com buraco visível no último.
-- `ExplosiveArea` e `Arrival`. `MineArea` fica para a etapa das minas.
-- `Tower/Floor02`: plataforma com `Arrival` e `Restart`.
-- `Base/SpawnLocation`: nesta versão fica sobre `Floor01/Arrival`, para o personagem já nascer no andar.
+**Antes de tudo:** você salva uma cópia do place com o mapa atual (*File > Save to File As*). A tag `prototipo-1` procura os nomes antigos, e o mapa não está no Git: sem a cópia, o protótipo 1 não abre mais.
 
 **Arquivos**
-- `src/server/FloorMap.luau` (novo): localiza as peças pelos nomes do GDD e dá erro claro dizendo qual falta.
-- `src/server/init.server.luau` (editar): valida o mapa ao iniciar.
+- `src/shared/Data/Config.luau` e `Texts.luau`: números e textos do GDD 4.
+- `src/shared/Logic/Fruits.luau` (novo): sorteio da raridade, quantidades iniciais e carga de um inventário.
+- `src/shared/Logic/Progression.luau`: sai velocidade e mochila; entra a energia do disparo e seu tamanho pela porcentagem.
+- `src/shared/Logic/FloorRun.luau`: inventário por raridade, `shoot()` e força inicial 100.
+- `src/shared/Logic/TextFormat.luau`: números abreviados.
+- `src/shared/Remotes.luau`, `src/server/FloorMap.luau`, `src/server/FloorService.luau` e os módulos de `src/client`: nomes novos e só o necessário para funcionar.
+- **Mapa, pelo MCP:** renomear `Detonator` para `Cannon` e `ExplosiveArea` para `FruitArea`. `MineArea` não é exigida no andar 1.
 
 **Testes**
-- Sem teste automático, porque depende do Workspace. A validação do `FloorMap` a cada início faz esse papel.
+- 15 maçãs, 8 bananas e 2 melancias dão carga 59; com força 150, energia 8.850.
+- O 26º item é recusado, seja qual for a raridade.
+- Começo com exatamente 42, 15 e 3 frutas; em 100 mil sorteios, a chance fica perto de 70/25/5.
+- Força 100, 150, 200 e 250 após cada subida; disparo vazio não rearma degraus.
+- Estágios corretos com energia; o excesso não passa de 100%; o andar é liberado uma única vez.
+- Cair perde só as frutas; recomeçar volta à força 100.
+- 8.850, 25 mil e 1,2 mi aparecem como no GDD.
+- O disparo final continua maior que qualquer parcial.
 
 **Como você confere**
-1. No Explorer, abra `Workspace > Tower > Floor01` e confira os nomes acima, com 50 degraus.
-2. Aperte Play: o Output mostra que o mapa é válido, sem erros.
-3. Suba a escada inteira sem travar e tente pular dela: o corrimão deve impedir.
-4. Pare, renomeie `Detonator` e aperte Play: o erro deve citar esse nome. Desfaça com Ctrl+Z.
-5. Salve o place. **O mapa existe só no Studio:** não rode `publicar-teste.yml`, que o apagaria.
+1. `lune run check` termina em `APROVADO`.
+2. Aperte Play: velocidade 20 do começo ao fim, força começando em 100 e nenhum erro no Output.
+3. Uma busca por `Detonator`, `Explosive` e `speed` em `src` não acha sobras do protótipo 1.
 
-## Etapa 3: recolher
+### Etapa 2: frutas com raridade e reaparecimento
 
 **Arquivos**
-- `src/shared/Logic/Spawner.luau` (novo): sorteia posições na área, com espaçamento mínimo e gerador recebido por parâmetro.
-- `src/shared/Logic/Proximity.luau` (novo): distância entre um ponto e o trajeto do jogador entre duas leituras, para não perder coleta em alta velocidade.
-- `src/server/FloorService.luau` (novo): estado de cada jogador, leitura de posição, coleta com distância e frequência conferidas, velocidade do personagem e envio de estado.
-- `src/server/init.server.luau` (editar): inicia o serviço e cria os RemoteEvents.
-- `src/client/ExplosivesView.luau` (novo): desenha e anima os explosivos do jogador.
-- `src/client/Hud.luau` (novo): mochila, velocidade, força, porcentagem do teto e aviso de mochila cheia.
-- `src/client/PickupSound.luau` (novo): som leve provisório, já incluído no Roblox.
-- `src/client/SpawnCamera.luau` (novo): ao nascer, põe a câmera atrás do personagem, virada para os explosivos.
-- `src/client/init.client.luau` (editar): liga os módulos visuais.
-- `src/shared/Remotes.luau` (novo): cria no servidor e encontra no cliente o evento do servidor para o cliente.
-- `src/shared/Logic/TextFormat.luau` (novo): preenche os trechos `{assim}` dos textos.
+- `src/server/FloorService.luau`: sorteia e envia a raridade; a fruta recolhida volta em outro ponto após 2 s, com novo sorteio.
+- `src/client/FruitsView.luau`: formas simples, separadas do resto para trocar pelos modelos na etapa 5.
+- `src/client/Sounds.luau`: tom diferente para cada raridade.
+- `src/shared/Data/Config.luau`: raio de coleta (lacuna 1).
 
-**Resposta da coleta**
-- Imediata no cliente: o explosivo dá um salto curto e some, toca um som e a mochila na tela pulsa. Se o servidor não confirmar em 1 segundo, o explosivo volta. Quem decide continua sendo o servidor.
-- Explosivos em cores fortes e três formas simples: foguete, bombinha e bomba de tinta.
+**Formas provisórias**, reconhecíveis também sem cor:
+
+| Raridade | Fruta | Forma | Tamanho | Efeito |
+| --- | --- | --- | --- | --- |
+| Baixa | Maçã | Bola vermelha com cabinho | 1× | Nenhum |
+| Média | Banana | Arco amarelo de 3 peças | 1,3× | Brilho leve |
+| Alta | Melancia | Oval verde listrada, deitada | 2× | Facho de luz vertical |
 
 **Testes**
-- `tests/spawner.luau`: posições dentro da área, espaçamento respeitado, quantidade certa, nunca acima de 150; o recolhido reaparece em outro ponto.
-- `tests/proximity.luau`: recolhe o que está no caminho a 48 studs/s; recusa fora do raio; funciona parado.
-- `tests/rate_limiter.luau` (ampliar): com os números da coleta, aceita a corrida mais rápida possível e recusa o excesso.
-- `tests/text_format.luau`: preenche os trechos e mantém os desconhecidos.
+- Reaparece longe do ponto recolhido e do jogador, sempre com 60 no total.
+- Com o raio novo, sobra caminho entre as frutas para desviar.
 
 **Como você confere**
-1. Aperte Play e corra pelos explosivos: eles somem, a mochila sobe até 25 e a velocidade vai de 16 a cerca de 20. Cada um salta, faz som e dá um pulso na mochila.
-2. Com a mochila cheia, passe por outro: ele continua no chão e aparece o aviso.
-3. Teste com 2 jogadores em *Test > Clients and Servers*: cada um vê e recolhe só os seus.
-4. No emulador de celular do Studio, em pé e deitado: a interface é legível, e nada cobre o direcional nem o botão de pulo.
+1. Da chegada, aponte as 3 melancias sem se mexer.
+2. Recolha uma fruta e conte 2 segundos: outra aparece em outro lugar.
+3. Atravesse o andar desviando das maçãs.
+4. No emulador de celular, em pé e deitado, diferencie as três de longe.
 
-## Etapa 4: subir
+### Etapa 3: inventário na tela
 
 **Arquivos**
-- `src/server/FloorService.luau` (editar): identifica o degrau sob o jogador e soma a força.
-- `src/client/Hud.luau` (editar): mostra "+força" ao lado da força e destaca o novo tamanho da mochila.
-- `src/shared/Logic/Climb.luau` (novo): acha o degrau sob o personagem e conta os que rendem força.
-- `src/shared/Logic/Route.luau` (novo): pontos da trilha até a escada.
-- `src/shared/Boxes.luau` e `src/client/ClientMap.luau` (novos): medidas das peças do mapa.
-- `src/client/ClimbView.luau` (novo): acende o degrau que rende força, com um som que sobe de tom até o topo.
-- `src/client/GuideView.luau` (novo): trilha e seta até a escada, a partir do instante em que a mochila enche. Na escada, a seta passa para o detonador. Some ao depositar.
-- `src/client/Sounds.luau` (substitui `PickupSound.luau`): todos os sons provisórios.
+- `src/client/InventoryView.luau` (novo): as 3 frutas com quantidade, espaços usados, carga e energia prevista.
+- `src/client/Hud.luau`: sai mochila e velocidade; ficam força, barra do teto, avisos e botão de tremor.
+- `src/client/init.client.luau`: inclui na conta as coletas ainda não confirmadas.
+
+**Celular:** com o aparelho deitado, a interface do protótipo 1 ocupava metade da altura e cobria o bloco de recomeço. Nessa posição, tudo cabe em uma faixa compacta no topo.
 
 **Testes**
-- `tests/floor_run.luau`, da etapa 1, já cobre degraus pulados e o começo da subida.
-- `tests/climb.luau`: acha o degrau certo; embaixo ou ao lado da escada não conta.
-- `tests/route.luau`: a trilha segue os trechos e acaba na escada.
+- A conta de carga e energia já está nos testes da etapa 1; a tela usa a mesma função que o servidor.
 
 **Como você confere**
-1. Suba os 50 degraus: a força vai a 50 e a mochila a 39.
-2. Desça e suba de novo sem depositar: a força continua em 50.
-3. Pule parado em um degrau: nada muda.
+1. Recolha uma de cada: as quantidades sobem para 1, 1 e 1, e a carga para 14.
+2. Suba a escada: a energia prevista cresce a cada degrau.
+3. Encha com 25: aparecem o aviso e a trilha até a escada; a fruta seguinte fica no chão.
+4. No celular, em pé e deitado: tudo legível, sem cobrir o direcional, o pulo ou o bloco de recomeço.
 
-## Etapa 5: detonar a carga e quebrar o teto
+### Etapa 4: canhão e disparo
 
 **Arquivos**
-- `src/server/FloorService.luau` (editar): entrar na área do detonador com carga a deposita e detona na hora.
-- `src/client/CeilingView.luau` (novo): mostra o estágio do jogador e passa pelos cruzados em sequência, 0,4 s cada.
-- `src/client/Effects.luau` (novo): explosão parcial, com tamanho conforme a carga, e versão reduzida para os outros jogadores. Usa um som provisório que já vem com o Roblox.
-- `src/client/DepositShow.luau` (novo): a carga sobe do detonador, explode no teto e o estágio muda logo em seguida.
-- `src/client/BlastCamera.luau` (novo): quando o teto muda de estágio, mostra-o por cerca de 2,5 segundos e devolve a câmera ao jogador. Sem mudança, a câmera não sai do lugar.
-- `src/client/CameraShake.luau` (novo): tremor leve de câmera, que cresce com a explosão e é mais forte na final.
-- `src/client/Hud.luau` (editar): barra de porcentagem do teto e botão para desligar o tremor. O tremor também começa desligado para quem usa a opção de reduzir movimento da Roblox.
-- `src/shared/Data/Config.luau` (editar): som, volume, força e duração do tremor.
+- **Mapa, pelo MCP:** canhão de brinquedo com peças simples em `Cannon`, apontado para o teto, sem scripts.
+- `src/client/ShotShow.luau`, `Effects.luau` e `Sounds.luau`: as frutas recolhidas saem do canhão, voam até o teto e espirram suco nas cores delas. A energia aparece grande.
+- `src/server/FloorService.luau`: envia aos outros jogadores quantas frutas de cada raridade foram no disparo, para a versão reduzida.
 
 **Testes**
-- `tests/progression.luau` e `tests/floor_run.luau`, da etapa 1, já cobrem estágios e depósito.
-- `tests/progression.luau` (ampliar): o tamanho da explosão cresce com a carga e respeita mínimo e máximo.
+- O tamanho do disparo cresce com a porcentagem cumprida e respeita mínimo e máximo.
+- A quantidade de frutas no ar tem limite e mantém ao menos uma de cada tipo recolhido.
 
 **Como você confere**
-1. Com 25 explosivos, suba até o detonador: mochila em 0, teto em 25% e as primeiras rachaduras.
-2. Volte com 39: o teto vai a 64% e mostra o estágio de 50%.
-3. Fique no detonador sem carga: nada acontece.
-4. A cada detonação há som e um tremor leve. Desligue o tremor no botão e detone de novo: a câmera fica parada, e o som continua.
-5. Com 2 jogadores, detone com um: o outro vê a explosão reduzida, e o teto dele não muda.
+1. Dispare com frutas dos três tipos: as três aparecem no ar, com suco das cores certas.
+2. O número na tela é igual à energia prevista antes do disparo.
+3. A câmera só sai do jogador quando o teto muda de estágio.
+4. Resete com a câmera longe: ela volta ao personagem novo.
+5. Jogue até o disparo final e recomece. Confira que ele é claramente maior que os parciais.
+6. Com 2 jogadores, o outro vê o parcial reduzido e o final inteiro.
 
-## Etapa 6: descer e cair
+**Parada importante:** aqui o protótipo já responde se escolher frutas é divertido. Sugiro testar com pessoas antes da etapa 5.
+
+### Etapa 5: modelos 3D da maçã, da banana e da melancia
 
 **Arquivos**
-- `src/client/SlideRide.luau` (novo): faz o personagem deslizar ao entrar no escorregador; é só movimento, sem recompensa. Também empurra para baixo quem tenta subir por ele. Ao entrar por cima, a câmera vira para a descida.
-- `src/client/SpawnCamera.luau` (editar): quem renasce no meio da explosão recebe a câmera de volta na hora.
-- `src/server/FloorService.luau` (editar): trata queda do prédio e reset.
-- `src/shared/Data/Config.luau` (editar): velocidade do escorregador.
-- `src/client/Hud.luau` (editar): aviso de carga perdida.
+- Três modelos, cada um com menos de 500 triângulos, sem scripts, sem marcas e sem colisão.
+- `src/client/FruitsView.luau` e `ShotShow.luau`: usam os modelos no lugar das formas simples.
+
+**Como faço:** mostro primeiro a maçã, para você aprovar o estilo. Depois faço as outras duas. A origem dos modelos é a lacuna 9.
 
 **Testes**
-- A perda da carga já está em `tests/floor_run.luau`. O movimento no escorregador é conferido no playtest.
+- Contagem de triângulos e lista de scripts de cada modelo, conferidas pelo MCP.
+- Desempenho com 60 frutas no celular simulado, comparado ao da etapa 4.
 
 **Como você confere**
-1. Desça pelo escorregador: leva poucos segundos, sem travar. Tente subir por ele: não deve dar, para ninguém pular a escada.
-2. Suba de novo: os degraus voltam a render força, porque houve depósito.
-3. Recolha alguns explosivos e caia por um lado aberto: você volta à chegada com mochila 0, e força, velocidade e teto iguais.
-4. Repita usando *Reset Character* no menu: mesmo resultado.
-5. No emulador de celular, desça e caia usando só o toque: controles livres e avisos legíveis.
+1. Reconheça as três frutas de longe, no computador e no celular.
+2. Jogue uma partida inteira e compare com a etapa 4: nada deve ficar mais lento.
 
-## Etapa 7: explosão final
+## 3. Contradições e lacunas do GDD
 
-**Arquivos**
-- `src/server/FloorService.luau` (editar): conclui o andar uma única vez, espera a sequência e a contagem, lança o jogador e trata o recomeço.
-- `src/shared/Logic/Finale.luau` (novo): tempos da sequência, da contagem e do voo.
-- `src/client/LaunchFlight.luau` (novo): anima o voo em todos os clientes; o servidor prende o personagem e decide o destino.
-- `src/client/DepositShow.luau`, `CeilingView.luau`, `Effects.luau` e `Hud.luau` (editar): sequência 75 e 100%, contagem de 3 s, explosão inteira para todos, com som e tremor mais fortes, e mensagem de fim.
+Cada sugestão é o que farei se você aprovar o plano sem mudar nada. Os números vêm de uma simulação simples minha, com 300 partidas por caso e 22 segundos por volta fora da coleta. Servem como sinal, não como prova.
 
-**Testes**
-- `tests/floor_run.luau`, da etapa 1, já cobre: sair, cair ou resetar durante a contagem não desfaz o andar liberado nem causa segunda conclusão.
-- `tests/finale.luau` (novo): tempo da sequência antes da contagem, ordem das fases, altura do voo e explosão final maior que qualquer parcial.
+**Precisam da sua decisão antes da etapa 1**
 
-**Como você confere**
-1. Faça o terceiro depósito, de 36: o teto passa por 75%, começa a contagem e você é lançado a `Floor02/Arrival`.
-2. Resete durante a contagem, em outra partida: você ainda chega à plataforma.
-3. Pise em `Restart`: tudo volta ao início, com teto inteiro e velocidade 16.
-4. Com 2 jogadores, conclua com um: o outro vê a explosão inteira, e o teto dele continua como estava.
+1. **Desviar das comuns quase não é possível.** O raio de coleta atual é 5 studs, com frutas a 7 uma da outra: 61% da área recolhe algo. *Sugestão:* raio 3, que baixa para 24%.
+2. **Escolher frutas não compensa com 25 mil.** Quem escolhe leva 99 s, e quem pega a mais próxima, 96 s, porque os dois costumam precisar de 3 disparos. Com 22 mil, quem escolhe termina em 2 na maioria das vezes: 81 s contra 95 s. *Sugestão:* 22 mil no andar 1. Isso muda a tabela do GDD, que prevê 3 disparos.
 
-## Etapa 8: verificação final
+**Regras que faltam**
 
-**Arquivos:** só correções do que a verificação achar.
+3. **Energia que passa de 100%.** O GDD não diz se sobra para o próximo andar. *Sugestão:* o excesso se perde, como hoje, mas o número grande mostra a energia inteira.
+4. **Base.** Cair leva ao andar 0, que não existe neste protótipo. *Sugestão:* manter a volta à chegada do andar 1.
+5. **"A força nunca diminui" e o bloco de recomeço.** *Sugestão:* o bloco é só ferramenta de teste e volta a força a 100.
+6. **Números abreviados.** Não está dito quando abreviar nem como arredondar. *Sugestão:* inteiro até 9.999; depois, uma casa decimal, sempre para baixo, para não mostrar a meta antes da hora.
+7. **Disparo dos outros jogadores.** Não está dito se eles veem as suas frutas. *Sugestão:* sim, em quantidade reduzida e nas cores certas.
+8. **Disparo de 1 fruta rearma a escada.** Dá para ganhar força quase sem recolher. No andar 1 é mais lento que jogar normalmente. *Sugestão:* não mexer agora e rever junto com os dados salvos.
 
-**Testes**
-- `lune run check` termina em `APROVADO`.
-- Playtest pelo MCP do ciclo completo, sem erros no console e com capturas em 0, 20, 50, 75 e 100%. O estágio 20 aparece com 25%, e o 75 durante a sequência final.
-- Teste com 2 jogadores em *Clients and Servers*. Se eu não conseguir rodá-lo pelo MCP, digo que ficou pendente para você.
-- Ciclo completo no emulador de celular, em pé e deitado: interface legível e controles de toque sem botões cobertos.
-- Conexão ruim simulada no Studio, para ver se a coleta continua justa.
+**Modelos e mapa**
 
-**Como você confere**
-1. Jogue do início ao fim sem parar. A simulação perfeita dá 1,3 minuto; o real deve ser maior.
-2. Peça a alguém que nunca viu o jogo para jogar sem explicação e observe se a pessoa entende o ciclo, percebe que ficou mais rápida e nota o teto piorar a cada depósito.
-3. Leia o resumo final: o que mudou, o que não foi testado e as dúvidas de design.
+9. **Origem dos modelos 3D.** O GDD não diz de onde vêm. *Sugestão:* gerar no Studio com limite de 500 triângulos e guardar os arquivos no Git. Isso pode criar assets na sua conta Roblox, então peço autorização antes. Se o resultado não servir, monto com peças simples.
+10. **Modelo do canhão.** O GDD o descreve como brinquedo de festa, mas seu pedido só inclui as frutas. *Sugestão:* peças simples neste protótipo.
+11. **`MineArea` em todos os andares.** A lista de nomes a exige, mas as minas só começam no andar 2. *Sugestão:* exigir só do andar 2 em diante.
 
-## Riscos
+## 4. Riscos
 
-- **Trapaça de movimento** não é barrada nesta versão. Não abrir ao público sem a checagem de velocidade.
-- **Escorregador** é a parte de movimento mais incerta. Se a física ficar instável, uso um percurso guiado.
-- **Mapa fora do Git.** Salve o place ao fim da etapa 2 e a cada mudança de mapa.
+- **O mapa existe só no Studio.** Salve o place a cada mudança e não use `publicar-teste.yml`, que o apagaria.
+- **Trapaça de movimento não é barrada.** Só teste fechado, até existir a checagem de velocidade.
+- **Muitos fachos e brilhos no celular.** Só as frutas altas têm facho, e meço o desempenho nas etapas 2 e 5.
+- **Pendente do protótipo 1:** teste com 2 jogadores reais. Entra na conferência da etapa 4.
 
-## Depois desta versão
+## 5. Regras de trabalho
 
-1. Dados salvos com ProfileStore, incluindo a decisão pendente sobre degraus já usados.
-2. Base, elevador e andar 2, com minas.
-3. Andar 3 e o teste da seção 9 do GDD.
-4. **Obrigatório antes de abrir ao público:** checagem de velocidade no servidor (`MovementCheck`) e volta à última posição válida.
-
-## Regras de trabalho
-
-- Scripts só nos arquivos do disco; MCP só para mapa, playtest, console e capturas.
-- Paro ao fim de cada etapa se o `lune run check` falhar ou se o GDD estiver ambíguo.
+- Em toda etapa: `lune run check` em `APROVADO`, playtest pelo MCP sem erros no console, capturas no computador e no celular, e resumo do que não foi testado.
+- Paro ao fim de cada etapa e também se algo falhar ou o GDD for ambíguo.
+- Scripts só nos arquivos do disco; MCP só para mapa, modelos, playtest e capturas.
 - Sem commit, push ou publicação sem pedido seu.

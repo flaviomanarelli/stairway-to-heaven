@@ -180,7 +180,7 @@ Uma torre única, com escada, escorregador, canhão e teto em cada andar. Cores 
 
 | Andar | Tema | Baixa (70%) | Média (25%) | Alta (5%) |
 | --- | --- | --- | --- | --- |
-| 1 | Canteiro de obras | Maçã | Banana | Melancia |
+| 1 | Pomar | Maçã | Banana | Melancia |
 | 2 | Fábrica de doces | Cereja | Morango | Maçã do amor |
 | 3 | Selva | Goiaba | Mamão | Abacaxi |
 | 4 | Fundo do mar | Limão | Coco | Carambola |
