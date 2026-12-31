@@ -85,7 +85,15 @@ Ao quebrar o teto, o jogador escolhe em um painel com dois botões grandes:
 - O próximo andar só é liberado para quem escolhe seguir.
 - O ganho de velocidade nunca se perde, em nenhuma escolha, queda ou mina.
 - Repetir sempre vale a pena um pouco menos que da vez anterior. Não há limite de repetições.
-- **[confirmar]** A partir do andar 2, repetir refaz o mesmo andar com a força que o jogador tinha ao entrar nele. A alternativa é voltar ao andar 1 com força 100. No andar 1, as duas são iguais.
+- Repetir refaz sempre o andar que o jogador acabou de concluir, com a força que ele tinha ao entrar nele. No andar 1, essa força é 100.
+
+### Chegada ao céu [confirmar]
+Depois do andar 10, o jogador escolhe entre:
+
+- **Renascer:** recomeça o mesmo prédio com um ganho permanente novo, diferente da velocidade.
+- **Novo mundo:** um prédio novo, com outros temas e frutas.
+
+O ganho do renascimento ainda não foi definido.
 
 ### Velocidade
 - Começa em 20 studs por segundo e cresce com os pontos ganhos ao repetir e seguir.
@@ -254,7 +262,7 @@ Nomes que o código procura no Workspace:
 ## 8. Fora do escopo da primeira versão
 
 - Andares 4 a 10
-- Recompensa por chegar ao céu e recomeçar do zero
+- Renascimento no céu e novos mundos
 - Álbum de frutas, venda e troca
 - Loja e itens pagos
 - Mascotes, placar e modo cooperativo
@@ -274,9 +282,8 @@ Seguir em frente só se jogadores que nunca viram o jogo:
 Não programar sem nova decisão.
 
 - **Metas dos andares 2 a 10:** recalcular para 15 espaços e para os andares maiores antes de fazer o andar 2. Mirar em 3 disparos nos primeiros andares e até 8 no último.
-- **Repetir do andar 2 em diante:** mesmo andar ou volta ao andar 1. Decidir antes de fazer o andar 2.
 - **Disparo de 1 fruta rearma a escada:** dá para ganhar força quase sem recolher. No andar 1 é mais lento que jogar normalmente. Rever junto com os dados salvos.
-- **Motivo para voltar amanhã:** o jogo simulado dura poucos minutos (cerca de 16 na versão 4, a recalcular) e nada vem depois do andar 10. Repetir andares ajuda, mas ainda falta algo depois do céu. Ideias: álbum de frutas e recomeço com recompensa. Decidir antes de fazer os andares 4 a 10.
+- **Motivo para voltar amanhã:** o jogo simulado dura poucos minutos (cerca de 16 na versão 4, a recalcular) e nada vem depois do andar 10. Repetir andares ajuda, mas ainda falta algo depois do céu. A direção é renascer com um ganho novo ou abrir um novo mundo. Definir o ganho antes de fazer os andares 4 a 10. Aumentar o inventário não serve, porque escolher frutas deixaria de compensar.
 - **Fruta rara com inventário cheio:** hoje ela fica no chão. Ideia: trocar por uma comum. Observar no teste se isso frustra.
 - **Força ao sair e entrar:** os degraus já usados na subida não são salvos, então sair e entrar os rearma sem disparo. Decidir junto com os dados salvos.
 - **Checagem de velocidade:** obrigatória antes de abrir ao público.
