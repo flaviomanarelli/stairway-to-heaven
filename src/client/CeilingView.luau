@@ -14,10 +14,10 @@ function CeilingView.start(map: ClientMap.ClientMap)
 end
 
 function CeilingView.show(stage: number)
-	-- 100% nao tem modelo: ate a explosao final, fica o ultimo estagio
+	-- 100% nao tem modelo: o teto some inteiro
 	local visible = 0
 	for _, value in Config.Ceiling.stages do
-		if value <= stage and value < 100 then
+		if value <= stage then
 			visible = value
 		end
 	end

@@ -30,6 +30,18 @@ return table.freeze({
 		maxHeight = 8,
 	}),
 
+	Slide = table.freeze({
+		speed = 45,
+		maxAcceleration = 400,
+		-- Altura acima da rampa em que ainda empurra: maior que o pulo, para nao dar para pular nela
+		height = 12,
+	}),
+
+	Fall = table.freeze({
+		-- Abaixo do piso nesta distancia, o jogador caiu do predio
+		belowGround = 20,
+	}),
+
 	-- Um item por andar. Esta versao tem so o andar 1.
 	Floors = table.freeze({
 		table.freeze({ goal = 100, stepCount = 50, strengthPerStep = 1 }),
@@ -124,6 +136,24 @@ return table.freeze({
 		-- Cargas maiores soam mais graves
 		blast = table.freeze({ asset = "rbxasset://sounds/collide.wav", volume = 1, pitch = 0.75 }),
 		crack = table.freeze({ asset = "rbxasset://sounds/hit.wav", volume = 0.6, pitch = 0.7 }),
+		-- Contagem: o tom sobe a cada segundo
+		tick = table.freeze({
+			asset = "rbxasset://sounds/electronicpingshort.wav",
+			volume = 0.6,
+			pitch = 0.6,
+			pitchStep = 0.25,
+		}),
+		-- Camadas tocadas juntas: a mais grave dura mais
+		final = table.freeze({
+			asset = "rbxasset://sounds/collide.wav",
+			volume = 2.5,
+			pitches = table.freeze({ 0.35, 0.5, 0.75 }),
+		}),
+		flight = table.freeze({
+			asset = "rbxasset://sounds/swoosh.wav",
+			volume = 1.2,
+			pitch = 0.35,
+		}),
 	}),
 
 	-- Cores em hexadecimal, para este arquivo tambem abrir nos testes fora do Studio
@@ -156,6 +186,7 @@ return table.freeze({
 		sparksPerColor = 30,
 		puffsPerColor = 8,
 		chunkCount = 12,
+		chunkSpread = 30,
 		beforeStageSeconds = 0.3,
 		admireSeconds = 0.9,
 		shakeDegrees = 1.6,
@@ -167,11 +198,34 @@ return table.freeze({
 		otherVolume = 0.3,
 	}),
 
+	-- Explosao final. Os tempos valem no servidor; o resto e aparencia.
+	FinalBlast = table.freeze({
+		-- Da explosao ate o lancamento, para dar tempo de ver
+		launchDelaySeconds = 0.9,
+		flightSeconds = 2.4,
+		arcHeight = 70,
+		spins = 2,
+		scale = 3.2,
+		-- Explosoes menores em volta, uma apos a outra
+		waveCount = 5,
+		waveSeconds = 0.12,
+		waveRadius = 42,
+		waveScale = 1.4,
+		chunkCount = 70,
+		chunkSpread = 120,
+		shakeDegrees = 5,
+		shakeSeconds = 1.6,
+		countdownShakeDegrees = 0.4,
+		countdownShakeSeconds = 0.4,
+	}),
+
 	-- De onde se ve o teto na explosao: parte do caminho ate o centro dele, e mais abaixo
 	BlastCamera = table.freeze({
 		moveSeconds = 0.35,
 		towardCeiling = 0.3,
 		belowCeiling = 45,
+		-- Pixels do topo cobertos pela interface: a explosao fica centrada no que sobra
+		hudPixels = 190,
 	}),
 
 	SpawnCamera = table.freeze({

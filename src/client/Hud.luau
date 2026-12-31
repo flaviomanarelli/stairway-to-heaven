@@ -268,10 +268,15 @@ function Hud.pulseBackpack()
 	TweenService:Create(pulse, info, { Scale = 1 }):Play()
 end
 
-function Hud.notify(text: string)
+-- Sem `seconds`, usa o tempo padrao dos avisos
+function Hud.notify(text: string, seconds: number?)
 	notice.Text = text
 	notice.Visible = true
-	noticeEndsAt = os.clock() + feedback.noticeSeconds
+	noticeEndsAt = os.clock() + (seconds or feedback.noticeSeconds)
+end
+
+function Hud.clearNotice()
+	noticeEndsAt = 0
 end
 
 function Hud.update()

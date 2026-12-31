@@ -27,6 +27,16 @@ export type FloorUpdate = {
 	deposit: DepositResult?,
 	-- Carga detonada por outro jogador
 	otherBlast: number?,
+	-- Carga perdida ao cair do predio ou resetar
+	lost: number?,
+	-- O servidor levou o jogador de volta a chegada
+	returned: boolean?,
+	-- Explosao final do teto de um jogador, vista por todos
+	finalBlast: { owner: Player }?,
+	launch: { player: Player, target: CFrame, seconds: number }?,
+	-- O dono chegou ao proximo andar
+	arrived: boolean?,
+	restarted: boolean?,
 }
 
 function Remotes.floorUpdate(): RemoteEvent

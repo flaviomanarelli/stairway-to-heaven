@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local BlastCamera = require(script.Parent.BlastCamera)
 local Config = require(ReplicatedStorage.Shared.Data.Config)
 
 local SpawnCamera = {}
@@ -13,8 +14,12 @@ local SpawnCamera = {}
 local rules = Config.SpawnCamera
 
 local function frame(character: Model)
+	BlastCamera.cancel()
 	local root = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local camera = Workspace.CurrentCamera
+	-- Quem nasce com a camera longe, no meio da explosao, nao vira o alvo dela sozinho:
+	-- ela ficaria presa no personagem antigo
+	camera.CameraSubject = character:WaitForChild("Humanoid") :: Humanoid
 	local look = root.CFrame.LookVector
 	local startedAt = os.clock()
 	-- Segura por um instante: a camera padrao ainda se reposiciona logo depois do nascimento
@@ -25,6 +30,14 @@ local function frame(character: Model)
 		RunService.RenderStepped:Wait()
 	end
 	camera.CameraType = Enum.CameraType.Custom
+end
+
+-- Para quando o servidor leva o jogador a outro lugar sem criar um personagem novo
+function SpawnCamera.reframe()
+	local character = Players.LocalPlayer.Character
+	if character then
+		frame(character)
+	end
 end
 
 function SpawnCamera.start()

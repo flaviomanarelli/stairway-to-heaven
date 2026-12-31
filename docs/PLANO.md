@@ -148,7 +148,7 @@ Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scrip
 - `src/client/CeilingView.luau` (novo): mostra o estágio do jogador e passa pelos cruzados em sequência, 0,4 s cada.
 - `src/client/Effects.luau` (novo): explosão parcial, com tamanho conforme a carga, e versão reduzida para os outros jogadores. Usa um som provisório que já vem com o Roblox.
 - `src/client/DepositShow.luau` (novo): a carga sobe do detonador, explode no teto e o estágio muda logo em seguida.
-- `src/client/BlastCamera.luau` (novo): mostra o teto por cerca de 2,5 segundos e devolve a câmera ao jogador, que sobe a escada de costas para ele.
+- `src/client/BlastCamera.luau` (novo): quando o teto muda de estágio, mostra-o por cerca de 2,5 segundos e devolve a câmera ao jogador. Sem mudança, a câmera não sai do lugar.
 - `src/client/CameraShake.luau` (novo): tremor leve de câmera, que cresce com a explosão e é mais forte na final.
 - `src/client/Hud.luau` (editar): barra de porcentagem do teto e botão para desligar o tremor. O tremor também começa desligado para quem usa a opção de reduzir movimento da Roblox.
 - `src/shared/Data/Config.luau` (editar): som, volume, força e duração do tremor.
@@ -167,7 +167,8 @@ Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scrip
 ## Etapa 6: descer e cair
 
 **Arquivos**
-- `src/client/SlideRide.luau` (novo): faz o personagem deslizar ao entrar no escorregador; é só movimento, sem recompensa. Também empurra para baixo quem tenta subir por ele.
+- `src/client/SlideRide.luau` (novo): faz o personagem deslizar ao entrar no escorregador; é só movimento, sem recompensa. Também empurra para baixo quem tenta subir por ele. Ao entrar por cima, a câmera vira para a descida.
+- `src/client/SpawnCamera.luau` (editar): quem renasce no meio da explosão recebe a câmera de volta na hora.
 - `src/server/FloorService.luau` (editar): trata queda do prédio e reset.
 - `src/shared/Data/Config.luau` (editar): velocidade do escorregador.
 - `src/client/Hud.luau` (editar): aviso de carga perdida.
@@ -186,11 +187,13 @@ Feito pelo MCP, só com peças simples, sem modelos da Creator Store e sem scrip
 
 **Arquivos**
 - `src/server/FloorService.luau` (editar): conclui o andar uma única vez, espera a sequência e a contagem, lança o jogador e trata o recomeço.
-- `src/client/CeilingView.luau`, `Effects.luau` e `Hud.luau` (editar): sequência 75 e 100%, contagem de 3 s, explosão inteira para todos, com som e tremor mais fortes, e mensagem de fim.
+- `src/shared/Logic/Finale.luau` (novo): tempos da sequência, da contagem e do voo.
+- `src/client/LaunchFlight.luau` (novo): anima o voo em todos os clientes; o servidor prende o personagem e decide o destino.
+- `src/client/DepositShow.luau`, `CeilingView.luau`, `Effects.luau` e `Hud.luau` (editar): sequência 75 e 100%, contagem de 3 s, explosão inteira para todos, com som e tremor mais fortes, e mensagem de fim.
 
 **Testes**
-- `tests/floor_run.luau` (ampliar): sair, cair ou resetar durante a contagem não desfaz o andar liberado nem causa segunda conclusão.
-- `tests/progression.luau` (ampliar): tempo total da sequência antes da contagem, conforme os estágios cruzados.
+- `tests/floor_run.luau`, da etapa 1, já cobre: sair, cair ou resetar durante a contagem não desfaz o andar liberado nem causa segunda conclusão.
+- `tests/finale.luau` (novo): tempo da sequência antes da contagem, ordem das fases, altura do voo e explosão final maior que qualquer parcial.
 
 **Como você confere**
 1. Faça o terceiro depósito, de 36: o teto passa por 75%, começa a contagem e você é lançado a `Floor02/Arrival`.

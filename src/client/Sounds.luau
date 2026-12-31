@@ -59,6 +59,9 @@ function Sounds.start()
 	addVoice("Launch", rules.launch.asset, rules.launch.volume, folder, output)
 	addVoice("Blast", rules.blast.asset, rules.blast.volume, folder, output)
 	addVoice("Crack", rules.crack.asset, rules.crack.volume, folder, output)
+	addVoice("Tick", rules.tick.asset, rules.tick.volume, folder, output)
+	addVoice("Final", rules.final.asset, rules.final.volume, folder, output)
+	addVoice("Flight", rules.flight.asset, rules.flight.volume, folder, output)
 	folder.Parent = SoundService
 end
 
@@ -87,6 +90,21 @@ end
 
 function Sounds.crack()
 	play("Crack", rules.crack.pitch, 1)
+end
+
+-- `count` vai de 0 em diante
+function Sounds.tick(count: number)
+	play("Tick", rules.tick.pitch + rules.tick.pitchStep * count, 1)
+end
+
+function Sounds.finalBlast()
+	for _, pitch in rules.final.pitches do
+		play("Final", pitch, 1)
+	end
+end
+
+function Sounds.flight()
+	play("Flight", rules.flight.pitch, 1)
 end
 
 return Sounds

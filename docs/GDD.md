@@ -52,6 +52,7 @@ Concept versão 3, de 30 de dezembro de 2026. Itens com **[confirmar]** são pro
 - Recebe toda a carga da mochila de uma vez e a detona na hora.
 - O tamanho da explosão parcial acompanha a quantidade de explosivos entregue.
 - Toda explosão tem som e um tremor leve de câmera, mais fortes na final. O jogador pode desligar o tremor.
+- A câmera só sai do jogador quando o teto muda de estágio, para mostrá-lo. Sem mudança, a explosão acontece com a câmera no jogador.
 - O dano do teto segue a porcentagem da meta, não o número de viagens. O número de viagens varia com a mochila.
 - O dano é permanente: o que foi depositado está seguro, e o teto nunca se conserta.
 - Ao chegar a 100%, o servidor libera o próximo andar e zera o depósito na mesma operação. A contagem de 3 segundos até a explosão final é só visual: quem sair durante ela não perde o andar.

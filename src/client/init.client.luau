@@ -3,15 +3,19 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BlastCamera = require(script.BlastCamera)
 local CameraShake = require(script.CameraShake)
 local CeilingView = require(script.CeilingView)
 local ClientMap = require(script.ClientMap)
 local ClimbView = require(script.ClimbView)
+local Config = require(ReplicatedStorage.Shared.Data.Config)
 local DepositShow = require(script.DepositShow)
 local ExplosivesView = require(script.ExplosivesView)
 local GuideView = require(script.GuideView)
 local Hud = require(script.Hud)
+local LaunchFlight = require(script.LaunchFlight)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local SlideRide = require(script.SlideRide)
 local Sounds = require(script.Sounds)
 local SpawnCamera = require(script.SpawnCamera)
 local TextFormat = require(ReplicatedStorage.Shared.Logic.TextFormat)
@@ -54,6 +58,11 @@ local function playerPosition(): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
+-- De lado, a camera bateria na mureta e entraria no personagem
+SlideRide.start(map, function(look, up)
+	BlastCamera.turnTo(playerPosition, look, up)
+end)
+
 local function onDeposit(deposit: Remotes.DepositResult)
 	ClimbView.reset()
 	GuideView.setActive(false)
@@ -61,7 +70,37 @@ local function onDeposit(deposit: Remotes.DepositResult)
 		shownPercent = deposit.percent
 		local percent = math.floor(deposit.percent)
 		Hud.notify(TextFormat.fill(Texts.Notices.blast, { porcentagem = percent }))
+	end, function(seconds)
+		Hud.notify(TextFormat.fill(Texts.Notices.countdown, { segundos = seconds }))
 	end)
+end
+
+local function onLaunch(player: Player, target: CFrame, seconds: number)
+	Sounds.flight()
+	LaunchFlight.play(player, target, seconds)
+	if player == Players.LocalPlayer then
+		DepositShow.finish(playerPosition, target.LookVector)
+	end
+end
+
+local function onArrived()
+	-- No toque, a camera gira sozinha durante o voo: mostra de novo o bloco de recomeco
+	local character = Players.LocalPlayer.Character
+	if character then
+		BlastCamera.turnTo(playerPosition, character:GetPivot().LookVector, Vector3.yAxis)
+	end
+	Hud.notify(Texts.Notices.finished)
+	task.wait(Config.PickupFeedback.noticeSeconds)
+	if state and state.percent >= 100 then
+		Hud.notify(Texts.Notices.restart, math.huge)
+	end
+end
+
+local function onRestarted()
+	shownPercent = 0
+	CeilingView.show(0)
+	ClimbView.reset()
+	Hud.clearNotice()
 end
 
 Remotes.floorUpdate().OnClientEvent:Connect(function(update: Remotes.FloorUpdate)
@@ -72,6 +111,29 @@ Remotes.floorUpdate().OnClientEvent:Connect(function(update: Remotes.FloorUpdate
 	end
 	for _, item in update.spawned do
 		ExplosivesView.add(item.id, item.position)
+	end
+	if update.lost then
+		Hud.notify(TextFormat.fill(Texts.Notices.loadLost, { quantidade = update.lost }))
+	end
+	if update.returned then
+		task.spawn(SpawnCamera.reframe)
+	end
+	if update.finalBlast then
+		local isOwner = update.finalBlast.owner == Players.LocalPlayer
+		DepositShow.finalBlast(isOwner)
+		if isOwner then
+			Hud.clearNotice()
+		end
+	end
+	if update.launch then
+		local launch = update.launch
+		onLaunch(launch.player, launch.target, launch.seconds)
+	end
+	if update.arrived then
+		task.spawn(onArrived)
+	end
+	if update.restarted then
+		onRestarted()
 	end
 	if update.otherBlast then
 		task.spawn(DepositShow.playForOther, update.otherBlast)
@@ -97,8 +159,10 @@ end
 RunService.RenderStepped:Connect(function(deltaTime)
 	if state then
 		local position = playerPosition()
-		ExplosivesView.update(deltaTime, position, callbacks)
-		if position then
+		-- Com o andar concluido o servidor nao aceita mais coleta nem degrau
+		local isPlaying = state.percent < 100
+		ExplosivesView.update(deltaTime, if isPlaying then position else nil, callbacks)
+		if position and isPlaying then
 			ClimbView.update(position)
 			GuideView.update(position)
 		end

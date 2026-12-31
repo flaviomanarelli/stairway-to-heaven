@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Boxes = require(ReplicatedStorage.Shared.Boxes)
 local Climb = require(ReplicatedStorage.Shared.Logic.Climb)
 local Config = require(ReplicatedStorage.Shared.Data.Config)
+local Finale = require(ReplicatedStorage.Shared.Logic.Finale)
 local FloorMap = require(script.Parent.FloorMap)
 local FloorRun = require(ReplicatedStorage.Shared.Logic.FloorRun)
 local Proximity = require(ReplicatedStorage.Shared.Logic.Proximity)
@@ -16,6 +17,13 @@ local Spawner = require(ReplicatedStorage.Shared.Logic.Spawner)
 
 local FloorService = {}
 
+type FinaleState = {
+	startedAt: number,
+	timing: Finale.Timing,
+	phase: Finale.Phase,
+	-- Personagem preso durante o voo e onde ele pousa
+	flying: { root: BasePart, target: CFrame }?,
+}
 type Session = {
 	run: FloorRun.FloorRun,
 	explosives: { [number]: Spawner.Point },
@@ -23,6 +31,8 @@ type Session = {
 	-- Um item por explosivo recolhido: quando reaparece e de onde saiu
 	respawns: { { at: number, from: Spawner.Point } },
 	lastPoint: Spawner.Point?,
+	-- Existe do deposito que completa a meta ate o jogador recomecar
+	finale: FinaleState?,
 }
 
 local rules = Config.Explosives
@@ -35,6 +45,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 
 	local stepBoxes = Boxes.ofParts(map.steps)
 	local detonatorBox = Boxes.ofPart(map.detonator)
+	local restartBox = Boxes.ofPart(map.restart)
 	local center, size = map.explosiveArea.Position, map.explosiveArea.Size
 	local groundY = center.Y - size.Y / 2
 	local area: Spawner.Area = {
@@ -103,6 +114,36 @@ function FloorService.start(map: FloorMap.FloorMap)
 		return root.Position
 	end
 
+	-- Raiz do personagem e onde ela fica de pe sobre a peca, virada para `facing`
+	local function standingOn(player: Player, part: BasePart, facing: Vector3): (BasePart?, CFrame)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not humanoid or not root or not root:IsA("BasePart") then
+			return nil, CFrame.identity
+		end
+		local height = part.Size.Y / 2 + humanoid.HipHeight + root.Size.Y / 2
+		local position = part.Position + Vector3.yAxis * height
+		local look = (facing - position) * Vector3.new(1, 0, 1)
+		return root, CFrame.lookAlong(position, look)
+	end
+
+	local function moveTo(player: Player, part: BasePart, facing: Vector3)
+		local root, target = standingOn(player, part, facing)
+		if root then
+			root.CFrame = target
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
+
+	local function loseLoad(session: Session, update: Remotes.FloorUpdate)
+		local lost = session.run:fall()
+		if lost > 0 then
+			update.lost = lost
+			update.state = stateOf(session.run)
+		end
+	end
+
 	local function climb(session: Session, position: Vector3): boolean
 		local maxHeight = Config.Climb.maxHeight
 		local step = Climb.stepAt(stepBoxes, position.X, position.Y, position.Z, maxHeight)
@@ -116,6 +157,14 @@ function FloorService.start(map: FloorMap.FloorMap)
 			return nil
 		end
 		local result = session.run:deposit()
+		if result and result.finished then
+			session.finale = {
+				startedAt = os.clock(),
+				timing = Finale.timing(Config, result.crossedStages),
+				phase = "countdown",
+				flying = nil,
+			}
+		end
 		if result then
 			for other in sessions do
 				if other ~= player then
@@ -159,6 +208,73 @@ function FloorService.start(map: FloorMap.FloorMap)
 		end
 	end
 
+	local function sendToAll(update: Remotes.FloorUpdate)
+		for player in sessions do
+			remote:FireClient(player, update)
+		end
+	end
+
+	-- O andar ja esta liberado desde o deposito. Daqui em diante so falta levar o jogador ate la:
+	-- quem estiver morto na hora do voo vai direto quando renascer.
+	local function advanceFinale(
+		player: Player,
+		finale: FinaleState,
+		position: Vector3?,
+		update: Remotes.FloorUpdate
+	)
+		local phase = Finale.phase(finale.timing, os.clock() - finale.startedAt)
+		if phase == finale.phase then
+			return
+		end
+		finale.phase = phase
+		if phase == "blast" then
+			sendToAll({ spawned = {}, collected = {}, finalBlast = { owner = player } })
+		elseif phase == "flight" and position then
+			local root, target = standingOn(player, map.nextArrival, map.restart.Position)
+			if root then
+				root.Anchored = true
+				finale.flying = { root = root, target = target }
+				local seconds = Config.FinalBlast.flightSeconds
+				local launch = { player = player, target = target, seconds = seconds }
+				sendToAll({ spawned = {}, collected = {}, launch = launch })
+			end
+		elseif phase == "done" then
+			local flying = finale.flying
+			finale.flying = nil
+			if flying and flying.root:IsDescendantOf(workspace) then
+				flying.root.CFrame = flying.target
+				flying.root.Anchored = false
+				flying.root.AssemblyLinearVelocity = Vector3.zero
+				flying.root:SetNetworkOwner(player)
+			end
+			update.arrived = true
+		end
+	end
+
+	-- Depois do voo: quem nao esta no andar de chegada vai para la, e o bloco recomeca tudo
+	local function visitNextFloor(
+		player: Player,
+		session: Session,
+		position: Vector3,
+		update: Remotes.FloorUpdate
+	)
+		if position.Y < map.nextArrival.Position.Y then
+			moveTo(player, map.nextArrival, map.restart.Position)
+			update.returned = true
+		elseif
+			Climb.isAbove(restartBox, position.X, position.Y, position.Z, Config.Climb.maxHeight)
+		then
+			session.run:restart()
+			session.finale = nil
+			session.lastPoint = nil
+			applySpeed(player, session)
+			moveTo(player, map.arrival, center)
+			update.state = stateOf(session.run)
+			update.returned = true
+			update.restarted = true
+		end
+	end
+
 	local function onPlayer(player: Player)
 		if sessions[player] then
 			return
@@ -171,11 +287,22 @@ function FloorService.start(map: FloorMap.FloorMap)
 			lastPoint = nil,
 		}
 		sessions[player] = session
-		player.CharacterAdded:Connect(function(character)
-			character:WaitForChild("Humanoid")
+		local function onCharacter(character: Model)
+			local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 			applySpeed(player, session)
-		end)
-		applySpeed(player, session)
+			-- Resetar vale como cair do predio
+			humanoid.Died:Connect(function()
+				local update: Remotes.FloorUpdate = { spawned = {}, collected = {} }
+				loseLoad(session, update)
+				if update.lost then
+					remote:FireClient(player, update)
+				end
+			end)
+		end
+		player.CharacterAdded:Connect(onCharacter)
+		if player.Character then
+			task.spawn(onCharacter, player.Character)
+		end
 
 		local update: Remotes.FloorUpdate =
 			{ state = stateOf(session.run), spawned = {}, collected = {} }
@@ -206,7 +333,20 @@ function FloorService.start(map: FloorMap.FloorMap)
 			local update: Remotes.FloorUpdate = { spawned = {}, collected = {} }
 			local position = positionOf(player)
 			local climbed = false
-			if position then
+			local finale = session.finale
+			if finale then
+				advanceFinale(player, finale, position, update)
+				-- O voo pode ter acabado de mudar o personagem de lugar
+				position = if finale.phase == "flight" then nil else positionOf(player)
+			end
+			if position and finale and finale.phase == "done" then
+				visitNextFloor(player, session, position, update)
+			elseif position and position.Y < groundY - Config.Fall.belowGround then
+				loseLoad(session, update)
+				moveTo(player, map.arrival, center)
+				session.lastPoint = nil
+				update.returned = true
+			elseif position and not finale then
 				climbed = climb(session, position)
 				collectNearby(player, session, position, now, update)
 				update.deposit = detonate(player, session, position)
@@ -220,7 +360,7 @@ function FloorService.start(map: FloorMap.FloorMap)
 			if #update.collected > 0 or climbed or update.deposit then
 				update.state = stateOf(session.run)
 			end
-			if update.state or #update.spawned > 0 then
+			if update.state or update.returned or update.arrived or #update.spawned > 0 then
 				remote:FireClient(player, update)
 			end
 		end

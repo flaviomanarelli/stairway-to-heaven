@@ -136,21 +136,57 @@ function Effects.blast(position: Vector3, scale: number)
 end
 
 -- Pedacos cinzas do teto, com alguns confetes no meio
-function Effects.chunks(position: Vector3, count: number)
+function Effects.chunks(position: Vector3, count: number, spread: number)
 	for index = 1, count do
 		local isConfetti = index % 3 == 0
 		local color = if isConfetti
 			then colors[index % #colors + 1]
 			else Color3.fromRGB(150, 150, 150)
 		local size = if isConfetti then 1.2 else 1.5 + math.random() * 2.5
-		local offset = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 30
+		local offset = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * spread
 		local chunk = ghost(Vector3.new(size, size * 0.6, size), position + offset, color)
 		chunk.Material = if isConfetti then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		chunk.Anchored = false
 		chunk.Parent = folder
-		chunk.AssemblyLinearVelocity = offset * 1.2 - Vector3.yAxis * 10
+		chunk.AssemblyLinearVelocity = offset.Unit * math.random() * 18 - Vector3.yAxis * 10
 		chunk.AssemblyAngularVelocity = Vector3.one * (math.random() * 12 - 6)
 		Debris:AddItem(chunk, 2)
+	end
+end
+
+-- Explosao grande no meio e outras menores em volta, uma apos a outra
+function Effects.finalBlast(position: Vector3)
+	local final = Config.FinalBlast
+	Effects.blast(position, final.scale)
+	Effects.chunks(position, final.chunkCount, final.chunkSpread)
+	for index = 1, final.waveCount do
+		task.delay(index * final.waveSeconds, function()
+			local angle = index / final.waveCount * 2 * math.pi
+			local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * final.waveRadius
+			Effects.blast(position + offset, final.waveScale)
+		end)
+	end
+end
+
+-- Rastro colorido no personagem lancado
+function Effects.trail(root: BasePart, seconds: number)
+	local low, high = Instance.new("Attachment"), Instance.new("Attachment")
+	low.Position, high.Position = Vector3.yAxis * -2, Vector3.yAxis * 2
+	low.Parent, high.Parent = root, root
+	local keys = {}
+	for index, color in colors do
+		table.insert(keys, ColorSequenceKeypoint.new((index - 1) / (#colors - 1), color))
+	end
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = low, high
+	trail.Color = ColorSequence.new(keys)
+	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.LightEmission = 0.6
+	trail.FaceCamera = true
+	trail.Lifetime = 0.8
+	trail.Parent = root
+	for _, item in { low, high, trail } :: { Instance } do
+		Debris:AddItem(item, seconds)
 	end
 end
 

@@ -13,6 +13,7 @@ export type ClientMap = {
 	steps: { BasePart },
 	stepBoxes: { Climb.Box },
 	detonator: BasePart,
+	slide: BasePart,
 	ceiling: Instance,
 	groundY: number,
 	-- Caminho ate a escada: um ponto fora do corrimao e a frente do primeiro degrau
@@ -43,6 +44,7 @@ function ClientMap.load(): ClientMap
 		steps = steps,
 		stepBoxes = Boxes.ofParts(steps),
 		detonator = floor:WaitForChild("Detonator") :: BasePart,
+		slide = floor:WaitForChild("Slide"):WaitForChild("Ramp") :: BasePart,
 		ceiling = floor:WaitForChild("Ceiling"),
 		groundY = groundY,
 		stairStart = start,

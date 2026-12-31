@@ -13,7 +13,7 @@ return table.freeze({
 	Notices = table.freeze({
 		backpackFull = "Mochila cheia! Suba a escada e detone a carga.",
 		blast = "BUM! Teto em {porcentagem}%",
-		loadLost = "Você caiu e perdeu {quantidade} explosivos da mochila.",
+		loadLost = "Você caiu! Carga perdida: {quantidade}",
 		countdown = "Explosão final em {segundos}...",
 		finished = "Você explodiu o teto! Fim do teste.",
 		restart = "Pise no bloco para recomeçar.",
