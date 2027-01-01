@@ -48,4 +48,44 @@ return {
 		assert(Fruits.load(kinds, { 1, 1, 1 }) == 14)
 		assert(Fruits.load(kinds, Fruits.empty(kinds)) == 0)
 	end,
+	["com espaco, toda fruta entra"] = function()
+		for kind = 1, 3 do
+			local counts = { 4, 5, 5 }
+			local taken, replaced = Fruits.take(kinds, counts, kind, 15)
+			assert(taken and replaced == nil and Fruits.count(counts) == 15)
+		end
+	end,
+	["cheio, troca a pior pela melhor"] = function()
+		local counts = { 1, 13, 1 }
+		local taken, replaced = Fruits.take(kinds, counts, 3, 15)
+		assert(taken and replaced == 1 and table.concat(counts, ",") == "0,13,2")
+		taken, replaced = Fruits.take(kinds, counts, 3, 15)
+		assert(taken and replaced == 2 and table.concat(counts, ",") == "0,12,3")
+	end,
+	["cheio, igual ou pior nao entra nem muda nada"] = function()
+		for _, case in { { { 0, 14, 1 }, 2 }, { { 0, 14, 1 }, 1 }, { { 0, 0, 15 }, 3 } } do
+			local counts = table.clone(case[1] :: any)
+			local taken, replaced = Fruits.take(kinds, counts, case[2] :: any, 15)
+			assert(not taken and replaced == nil)
+			assert(table.concat(counts, ",") == table.concat(case[1] :: any, ","))
+		end
+	end,
+	["recolher nunca atrapalha: a carga so sobe, e pegar comuns antes nao piora o fim"] = function()
+		for seed = 1, 200 do
+			math.randomseed(seed)
+			local all, withoutCommon = { 0, 0, 0 }, { 0, 0, 0 }
+			local previous = 0
+			for _ = 1, 60 do
+				local kind = Fruits.roll(kinds, random)
+				Fruits.take(kinds, all, kind, 15)
+				if kind > 1 then
+					Fruits.take(kinds, withoutCommon, kind, 15)
+				end
+				local load = Fruits.load(kinds, all)
+				assert(load >= previous, "a carga caiu")
+				assert(load >= Fruits.load(kinds, withoutCommon), "a comum tirou lugar da melhor")
+				previous = load
+			end
+		end
+	end,
 }

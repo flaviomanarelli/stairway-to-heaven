@@ -1,52 +1,39 @@
 --!strict
 -- Interface no topo da tela, longe do direcional e do botao de pulo do celular.
+-- Com o celular deitado, vira uma faixa na altura dos botoes do Roblox.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Data.Config)
 local Fruits = require(ReplicatedStorage.Shared.Logic.Fruits)
+local InventoryView = require(script.Parent.InventoryView)
 local Progression = require(ReplicatedStorage.Shared.Logic.Progression)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ScreenLayout = require(script.Parent.ScreenLayout)
 local TextFormat = require(ReplicatedStorage.Shared.Logic.TextFormat)
 local Texts = require(ReplicatedStorage.Shared.Data.Texts)
 
 local Hud = {}
 
-local feedback = Config.PickupFeedback
-local highlightSeconds = Config.StepFeedback.highlightSeconds
 local BACKGROUND = Color3.fromRGB(24, 26, 38)
-local FILL = Color3.fromRGB(0, 140, 255)
-local FILL_FULL = Color3.fromRGB(255, 120, 0)
-local CEILING = Color3.fromRGB(255, 190, 0)
+local CEILING = Color3.fromRGB(215, 140, 0)
 local NOTICE = Color3.fromRGB(190, 60, 0)
-local GAIN = "7CFF8A"
 local FONT = Font.fromEnum(Enum.Font.BuilderSansBold)
+local SHAKE_WIDTH = 130
+local MARGIN = 8
 
-local bar: Frame
-local fill: Frame
-local inventoryLabel: TextLabel
-local pulse: UIScale
-local loadLabel: TextLabel
-local strengthLabel: TextLabel
+local gui: ScreenGui
+local column: Frame
+local columnLimit: UISizeConstraint
+local ceilingTrack: Frame
+local ceilingFill: Frame
 local ceilingLabel: TextLabel
 local notice: TextLabel
-local ceilingFill: Frame
 local noticeEndsAt = 0
--- Ganho de forca da subida atual
-local lastStrength: number? = nil
-local strengthGain = 0
-local strengthGainEndsAt = 0
 
 local function corner(parent: GuiObject, radius: number)
 	local item = Instance.new("UICorner")
 	item.CornerRadius = UDim.new(0, radius)
-	item.Parent = parent
-end
-
-local function limitWidth(parent: GuiObject, width: number)
-	local item = Instance.new("UISizeConstraint")
-	item.MaxSize = Vector2.new(width, math.huge)
 	item.Parent = parent
 end
 
@@ -62,32 +49,21 @@ local function label(name: string, textSize: number, parent: Instance): TextLabe
 	return item
 end
 
-local function statLabel(name: string, order: number, width: number, parent: Instance): TextLabel
-	local item = label(name, 18, parent)
-	-- Largura fixa, para a linha nao tremer quando os numeros mudam
-	item.Size = UDim2.fromScale(width, 1)
-	item.RichText = true
-	item.LayoutOrder = order
-	return item
-end
-
--- Barra do teto, com uma marca em cada estagio
+-- Barra do teto com a porcentagem dentro e uma marca em cada estagio
 local function addCeilingBar(parent: Instance)
-	local track = Instance.new("Frame")
-	track.Name = "CeilingBar"
-	track.LayoutOrder = 3
-	track.Size = UDim2.new(1, 0, 0, 10)
-	track.BackgroundColor3 = BACKGROUND
-	track.BackgroundTransparency = 0.15
-	track.Parent = parent
-	limitWidth(track, 350)
-	corner(track, 5)
+	ceilingTrack = Instance.new("Frame")
+	ceilingTrack.Name = "CeilingBar"
+	ceilingTrack.LayoutOrder = 2
+	ceilingTrack.BackgroundColor3 = BACKGROUND
+	ceilingTrack.BackgroundTransparency = 0.15
+	ceilingTrack.Parent = parent
+	corner(ceilingTrack, 7)
 	ceilingFill = Instance.new("Frame")
 	ceilingFill.Name = "Fill"
 	ceilingFill.Size = UDim2.fromScale(0, 1)
 	ceilingFill.BackgroundColor3 = CEILING
-	ceilingFill.Parent = track
-	corner(ceilingFill, 5)
+	ceilingFill.Parent = ceilingTrack
+	corner(ceilingFill, 7)
 	for _, stage in Config.Ceiling.stages do
 		if stage < 100 then
 			local mark = Instance.new("Frame")
@@ -96,31 +72,38 @@ local function addCeilingBar(parent: Instance)
 			mark.Position = UDim2.fromScale(stage / 100, 0)
 			mark.Size = UDim2.new(0, 2, 1, 0)
 			mark.BackgroundColor3 = Color3.new(1, 1, 1)
+			mark.BackgroundTransparency = 0.4
 			mark.BorderSizePixel = 0
 			mark.ZIndex = 2
-			mark.Parent = track
+			mark.Parent = ceilingTrack
 		end
 	end
+	-- A esquerda, para nao ficar sob a marca de 50%
+	ceilingLabel = label("Ceiling", 14, ceilingTrack)
+	ceilingLabel.Position = UDim2.fromOffset(8, 0)
+	ceilingLabel.Size = UDim2.new(1, -16, 1, 0)
+	ceilingLabel.TextXAlignment = Enum.TextXAlignment.Left
+	ceilingLabel.ZIndex = 3
 end
 
 -- Na barra do topo, ao lado dos botoes do Roblox: longe dos avisos e dos controles de toque
 local function addShakeButton(isOn: () -> boolean, setOn: (boolean) -> ())
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "TopBar"
-	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local topBar = Instance.new("ScreenGui")
+	topBar.Name = "TopBar"
+	topBar.ResetOnSpawn = false
+	topBar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	topBar.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local button = Instance.new("TextButton")
 	button.Name = "ShakeButton"
 	button.AnchorPoint = Vector2.new(1, 0.5)
-	button.Position = UDim2.new(1, -8, 0.5, 0)
-	button.Size = UDim2.fromOffset(130, 34)
+	button.Position = UDim2.new(1, -MARGIN, 0.5, 0)
+	button.Size = UDim2.fromOffset(SHAKE_WIDTH, 34)
 	button.BackgroundColor3 = BACKGROUND
 	button.BackgroundTransparency = 0.35
 	button.FontFace = FONT
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.TextSize = 14
-	button.Parent = gui
+	button.Parent = topBar
 	corner(button, 10)
 	local function refresh()
 		button.Text = if isOn() then Texts.Hud.shakeOn else Texts.Hud.shakeOff
@@ -132,73 +115,47 @@ local function addShakeButton(isOn: () -> boolean, setOn: (boolean) -> ())
 	refresh()
 end
 
+local function applyLayout()
+	local compact = ScreenLayout.isLow()
+	gui.ScreenInsets = if compact
+		then Enum.ScreenInsets.TopbarSafeInsets
+		else Enum.ScreenInsets.CoreUISafeInsets
+	-- Em faixa, para antes do botao de tremor
+	local reserved = if compact then SHAKE_WIDTH + 3 * MARGIN else 2 * MARGIN
+	column.AnchorPoint = Vector2.new(if compact then 0 else 0.5, 0)
+	column.Position = if compact then UDim2.fromOffset(MARGIN, 4) else UDim2.new(0.5, 0, 0, MARGIN)
+	column.Size = UDim2.new(1, -reserved, 0, 0)
+	columnLimit.MaxSize = Vector2.new(if compact then 460 else 360, math.huge)
+	ceilingTrack.Size = UDim2.new(1, 0, 0, if compact then 16 else 20)
+	ceilingLabel.TextSize = if compact then 13 else 15
+	notice.TextSize = if compact then 16 else 18
+	InventoryView.setCompact(compact)
+end
+
 function Hud.start(isShakeOn: () -> boolean, setShakeOn: (boolean) -> ())
-	local gui = Instance.new("ScreenGui")
+	gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
-	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 
-	local column = Instance.new("Frame")
+	column = Instance.new("Frame")
 	column.Name = "Column"
-	column.AnchorPoint = Vector2.new(0.5, 0)
-	column.Position = UDim2.new(0.5, 0, 0, 8)
-	column.Size = UDim2.fromScale(0.92, 0)
 	column.AutomaticSize = Enum.AutomaticSize.Y
 	column.BackgroundTransparency = 1
 	column.Parent = gui
-	-- Mais larga que o resto para o aviso caber em uma linha com o celular deitado
-	limitWidth(column, 500)
+	columnLimit = Instance.new("UISizeConstraint")
+	columnLimit.Parent = column
 	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 6)
+	list.Padding = UDim.new(0, 4)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = column
 
-	bar = Instance.new("Frame")
-	bar.Name = "Inventory"
-	bar.LayoutOrder = 1
-	bar.Size = UDim2.new(0.8, 0, 0, 40)
-	bar.BackgroundColor3 = BACKGROUND
-	bar.BackgroundTransparency = 0.15
-	bar.Parent = column
-	limitWidth(bar, 280)
-	corner(bar, 12)
-	fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = FILL
-	fill.BorderSizePixel = 0
-	fill.Parent = bar
-	corner(fill, 12)
-	inventoryLabel = label("Label", 24, bar)
-	inventoryLabel.Size = UDim2.fromScale(1, 1)
-	inventoryLabel.ZIndex = 2
-	inventoryLabel.RichText = true
-	pulse = Instance.new("UIScale")
-	pulse.Parent = bar
-
-	local stats = Instance.new("Frame")
-	stats.Name = "Stats"
-	stats.LayoutOrder = 2
-	stats.Size = UDim2.new(1, 0, 0, 28)
-	stats.BackgroundColor3 = BACKGROUND
-	stats.BackgroundTransparency = 0.35
-	stats.Parent = column
-	limitWidth(stats, 350)
-	corner(stats, 10)
-	local row = Instance.new("UIListLayout")
-	row.FillDirection = Enum.FillDirection.Horizontal
-	row.SortOrder = Enum.SortOrder.LayoutOrder
-	row.Parent = stats
-	loadLabel = statLabel("Load", 1, 0.34, stats)
-	strengthLabel = statLabel("Strength", 2, 0.38, stats)
-	ceilingLabel = statLabel("Ceiling", 3, 0.28, stats)
-
+	InventoryView.start(column, 1)
 	addCeilingBar(column)
 	addShakeButton(isShakeOn, setShakeOn)
 
 	notice = label("Notice", 18, column)
-	notice.LayoutOrder = 4
+	notice.LayoutOrder = 3
 	notice.Size = UDim2.fromScale(1, 0)
 	notice.AutomaticSize = Enum.AutomaticSize.Y
 	notice.BackgroundColor3 = NOTICE
@@ -207,68 +164,29 @@ function Hud.start(isShakeOn: () -> boolean, setShakeOn: (boolean) -> ())
 	notice.Visible = false
 	corner(notice, 10)
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 6)
-	padding.PaddingBottom = UDim.new(0, 6)
+	padding.PaddingTop = UDim.new(0, 5)
+	padding.PaddingBottom = UDim.new(0, 5)
 	padding.PaddingLeft = UDim.new(0, 10)
 	padding.PaddingRight = UDim.new(0, 10)
 	padding.Parent = notice
 
+	ScreenLayout.watch(applyLayout)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local function colored(text: string, color: string): string
-	return `<font color="#{color}">{text}</font>`
-end
-
-local function trackGains(state: Remotes.RunState)
-	local now = os.clock()
-	local last = lastStrength or state.strength
-	if state.strength > last then
-		if now >= strengthGainEndsAt then
-			strengthGain = 0
-		end
-		strengthGain += state.strength - last
-		strengthGainEndsAt = now + highlightSeconds
-	end
-	lastStrength = state.strength
-end
-
--- `fruits` pode incluir coletas ainda nao confirmadas, para o numero acompanhar o pulso
 -- `percent` so muda no instante da explosao, um pouco depois do servidor
 function Hud.show(state: Remotes.RunState, fruits: Fruits.Counts, percent: number)
-	trackGains(state)
-	local now = os.clock()
-	local slots = Config.Inventory.slots
-	local count = math.min(Fruits.count(fruits), slots)
-	local ratio = count / slots
-	fill.Size = UDim2.fromScale(ratio, 1)
-	fill.BackgroundColor3 = if ratio >= 1 then FILL_FULL else FILL
-	inventoryLabel.Text = TextFormat.fill(Texts.Hud.inventory, { atual = count, maximo = slots })
-	local load = TextFormat.short(Fruits.load(Config.Fruits.kinds, fruits), Texts.Units)
-	loadLabel.Text = TextFormat.fill(Texts.Hud.load, { valor = load })
-	local strength = TextFormat.short(state.strength, Texts.Units)
-	strength = TextFormat.fill(Texts.Hud.strength, { valor = strength })
-	if now < strengthGainEndsAt then
-		local gain = TextFormat.fill(Texts.Hud.strengthGain, { valor = strengthGain })
-		strength ..= " " .. colored(gain, GAIN)
-	end
-	strengthLabel.Text = strength
-	ceilingLabel.Text =
-		TextFormat.fill(Texts.Hud.ceiling, { porcentagem = Progression.shownPercent(percent) })
+	InventoryView.show(state, fruits)
+	local shown = Progression.shownPercent(percent)
+	ceilingLabel.Text = TextFormat.fill(Texts.Hud.ceiling, { porcentagem = shown })
 	ceilingFill.Size = UDim2.fromScale(percent / 100, 1)
-end
-
-function Hud.pulseInventory()
-	pulse.Scale = feedback.hudPulseScale
-	local info = TweenInfo.new(feedback.hudPulseSeconds, Enum.EasingStyle.Quad)
-	TweenService:Create(pulse, info, { Scale = 1 }):Play()
 end
 
 -- Sem `seconds`, usa o tempo padrao dos avisos
 function Hud.notify(text: string, seconds: number?)
 	notice.Text = text
 	notice.Visible = true
-	noticeEndsAt = os.clock() + (seconds or feedback.noticeSeconds)
+	noticeEndsAt = os.clock() + (seconds or Config.PickupFeedback.noticeSeconds)
 end
 
 function Hud.clearNotice()

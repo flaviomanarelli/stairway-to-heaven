@@ -2,13 +2,20 @@
 -- Aparencia provisoria de cada raridade, com pecas simples. Os modelos 3D entram aqui depois.
 -- As tres se distinguem por forma, tamanho e efeito, nao so pela cor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Data.Config)
 
 local FruitShapes = {}
 
 export type Piece = { part: Part, size: Vector3, offset: CFrame }
-export type Shape = { pieces: { Piece }, effects: { Beam | ParticleEmitter } }
+export type Shape = {
+	pieces: { Piece },
+	effects: { Beam | ParticleEmitter | Highlight },
+	-- So nas altas: o facho que chama a atencao
+	beam: Beam?,
+	outline: Highlight?,
+}
 
 local looks = Config.FruitLooks
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -99,13 +106,40 @@ local function watermelon(): Shape
 	beam.Attachment0, beam.Attachment1 = low, high
 	beam.Color = ColorSequence.new(Color3.fromHex(look.beam))
 	beam.Width0, beam.Width1 = look.beamWidth, look.beamWidth
-	beam.Transparency = NumberSequence.new(0.25, 1)
+	beam.Transparency = NumberSequence.new(0.15, 0.75)
 	beam.LightEmission = 0.3
 	beam.LightInfluence = 0
 	beam.FaceCamera = true
 	beam.Segments = 1
 	beam.Parent = part
-	return { pieces = pieces, effects = { beam } }
+	-- Contorno visivel tambem atras de paredes e da escada
+	local outline = Instance.new("Highlight")
+	outline.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	outline.FillTransparency = 1
+	outline.FillColor = Color3.fromHex(look.silhouette)
+	outline.OutlineColor = Color3.fromHex(look.beam)
+	outline.Adornee = part
+	outline.Parent = part
+	return { pieces = pieces, effects = { beam, outline }, beam = beam, outline = outline }
+end
+
+-- O facho pulsa e alarga com a distancia, para nao virar um fio do outro lado do andar
+function FruitShapes.attract(shape: Shape, position: Vector3, clock: number)
+	local beam = shape.beam
+	if beam == nil then
+		return
+	end
+	local look = looks.high
+	local distance = (Workspace.CurrentCamera.CFrame.Position - position).Magnitude
+	local far = math.max(1, distance / look.beamFullDistance)
+	local pulse = 1 + look.beamPulse * math.sin(clock * look.beamPulsesPerSecond * 2 * math.pi)
+	beam.Width0 = look.beamWidth * far * pulse
+	beam.Width1 = beam.Width0
+	-- De longe vira silhueta, que aparece mesmo com uma parede na frente do facho
+	if shape.outline then
+		local fill = math.clamp(far - 1, 0, 1) * look.silhouetteStrength
+		shape.outline.FillTransparency = 1 - fill
+	end
 end
 
 local builders = { apple, banana, watermelon }

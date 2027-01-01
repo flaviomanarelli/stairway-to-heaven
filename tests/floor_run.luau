@@ -24,14 +24,16 @@ local function finish(run: any)
 end
 
 return {
-	["inventario cheio recusa qualquer raridade"] = function()
+	["cheio, a melhor entra no lugar da pior, e a igual ou pior e ignorada"] = function()
 		local run = FloorRun.new(Config)
 		collectMany(run, { 9, 5, 1 })
 		assert(run:isFull() and run:load() == 34)
-		for kind = 1, 3 do
-			assert(not run:collect(kind))
-		end
+		assert(not run:wouldTake(1) and not run:collect(1))
 		assert(table.concat(run.fruits, ",") == "9,5,1")
+		assert(run:wouldTake(3) and table.concat(run.fruits, ",") == "9,5,1", "consultar mudou")
+		assert(run:collect(3) and table.concat(run.fruits, ",") == "8,5,2")
+		assert(run:collect(2) and table.concat(run.fruits, ",") == "7,6,2")
+		assert(run:isFull() and run:load() == 45)
 	end,
 	["energia e carga vezes forca"] = function()
 		local run = FloorRun.new(Config)

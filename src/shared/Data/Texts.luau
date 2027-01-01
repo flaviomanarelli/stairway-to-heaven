@@ -2,9 +2,12 @@
 -- Todos os textos que o jogador ve, em portugues. Trechos como {atual} sao trocados pelo codigo.
 return table.freeze({
 	Hud = table.freeze({
-		inventory = "Frutas: {atual}/{maximo}",
-		load = "Carga: {valor}",
-		strength = "Força: {valor}",
+		slots = "{atual}/{maximo}",
+		slotsTitle = "Espaços",
+		loadTitle = "Carga",
+		loadGain = "+{valor}",
+		strength = "× Força {valor}",
+		energy = "= Energia {valor}",
 		strengthGain = "+{valor}",
 		ceiling = "Teto: {porcentagem}%",
 		shakeOn = "Tremor: ligado",

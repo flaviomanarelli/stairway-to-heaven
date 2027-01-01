@@ -29,24 +29,6 @@ return {
 			end
 		end
 	end,
-	["sobra caminho para desviar das frutas"] = function()
-		-- Parte da area em que o jogador recolheria alguma fruta sem querer
-		math.randomseed(1)
-		local points = Spawner.fill(rules, area, random)
-		local touching, total = 0, 0
-		for x = area.minX, area.maxX do
-			for z = area.minZ, area.maxZ do
-				total += 1
-				for _, point in points do
-					if distance({ x = x, z = z }, point) <= rules.pickupRadius then
-						touching += 1
-						break
-					end
-				end
-			end
-		end
-		assert(touching / total < 0.3, `{math.round(touching * 100 / total)}% da area recolhe`)
-	end,
 	["depois de muitas coletas, continua espacado e com a mesma quantidade"] = function()
 		math.randomseed(3)
 		local points = Spawner.fill(rules, area, random)

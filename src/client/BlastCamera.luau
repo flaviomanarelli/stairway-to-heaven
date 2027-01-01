@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Data.Config)
+local ScreenLayout = require(script.Parent.ScreenLayout)
 
 local BlastCamera = {}
 
@@ -55,7 +56,8 @@ function BlastCamera.show(eye: Vector3, target: Vector3, playerPosition: Vector3
 	active = true
 	camera.CameraType = Enum.CameraType.Scriptable
 	-- Olha um pouco acima do alvo, para ele aparecer abaixo da interface
-	local covered = math.min(rules.hudPixels / camera.ViewportSize.Y, 0.6)
+	local hudPixels = if ScreenLayout.isLow() then rules.lowScreenHudPixels else rules.hudPixels
+	local covered = math.min(hudPixels / camera.ViewportSize.Y, 0.6)
 	local tilt = math.atan(covered * math.tan(math.rad(camera.FieldOfView / 2)))
 	local view = CFrame.lookAt(eye, target) * CFrame.Angles(tilt, 0, 0)
 	moveTo(function()

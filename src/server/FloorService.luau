@@ -202,11 +202,10 @@ function FloorService.start(map: FloorMap.FloorMap)
 		end
 		local run = session.run
 		for id, fruit in session.fruits do
-			if run:isFull() then
-				break
-			end
 			local point = fruit.point
-			if Proximity.distanceToPath(point, start, current) <= rules.pickupRadius then
+			local isNear = Proximity.distanceToPath(point, start, current) <= rules.pickupRadius
+			-- Cheio, a fruta igual ou pior fica no chao sem contar como pedido
+			if isNear and run:wouldTake(fruit.kind) then
 				if not pickups:allow(player.UserId, now) or not run:collect(fruit.kind) then
 					break
 				end

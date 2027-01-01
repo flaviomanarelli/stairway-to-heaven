@@ -72,13 +72,22 @@ function FloorRun.percent(self: FloorRun): number
 	return Progression.percent(self.delivered, self.rules.Floors[self.floor].goal)
 end
 
--- Devolve falso com o inventario cheio: a fruta continua no chao.
+-- Saber antes, sem recolher, se a fruta entraria
+function FloorRun.wouldTake(self: FloorRun, kind: number): boolean
+	local taken = Fruits.take(
+		self.rules.Fruits.kinds,
+		table.clone(self.fruits),
+		kind,
+		self.rules.Inventory.slots
+	)
+	return taken
+end
+
+-- Devolve falso quando a fruta nao entra: o inventario esta cheio de iguais ou melhores.
 function FloorRun.collect(self: FloorRun, kind: number): boolean
-	if self:isFull() then
-		return false
-	end
-	self.fruits[kind] += 1
-	return true
+	local taken =
+		Fruits.take(self.rules.Fruits.kinds, self.fruits, kind, self.rules.Inventory.slots)
+	return taken
 end
 
 -- Devolve a forca ganha

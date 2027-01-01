@@ -24,7 +24,8 @@ local TextFormat = require(ReplicatedStorage.Shared.Logic.TextFormat)
 local Texts = require(ReplicatedStorage.Shared.Data.Texts)
 
 local state: Remotes.RunState? = nil
-local wasFull = false
+-- O aviso de cheio sai uma vez por enchimento; o disparo ou a queda o rearmam
+local fullNoticed = false
 local shownPercent = 0
 
 local slots = Config.Inventory.slots
@@ -33,21 +34,23 @@ local slots = Config.Inventory.slots
 local function shownFruits(current: Remotes.RunState): Fruits.Counts
 	local counts = table.clone(current.fruits)
 	for kind, amount in FruitsView.unconfirmedCounts() do
-		counts[kind] += amount
+		for _ = 1, amount do
+			Fruits.take(Config.Fruits.kinds, counts, kind, slots)
+		end
 	end
 	return counts
 end
 
 local callbacks: FruitsView.Callbacks = {
-	hasRoom = function()
-		return state ~= nil and Fruits.count(shownFruits(state)) < slots
+	wouldTake = function(kind)
+		if state == nil then
+			return false
+		end
+		local taken = Fruits.take(Config.Fruits.kinds, shownFruits(state), kind, slots)
+		return taken
 	end,
 	onTaken = function(kind)
 		Sounds.pickup(kind)
-		Hud.pulseInventory()
-	end,
-	onFull = function()
-		Hud.notify(Texts.Notices.inventoryFull)
 	end,
 }
 
@@ -156,17 +159,17 @@ Remotes.floorUpdate().OnClientEvent:Connect(function(update: Remotes.FloorUpdate
 	end
 end)
 
--- Avisa no instante em que enche, sem esperar o jogador encostar em outra fruta
+-- Avisa no instante em que enche
 local function watchInventory(shown: Fruits.Counts)
 	local count = Fruits.count(shown)
-	local isFull = count >= slots
-	if isFull and not wasFull then
+	if count >= slots and not fullNoticed then
+		fullNoticed = true
 		Hud.notify(Texts.Notices.inventoryFull)
 		GuideView.setActive(true)
-	elseif count == 0 and GuideView.isActive() then
+	elseif count == 0 and fullNoticed then
+		fullNoticed = false
 		GuideView.setActive(false)
 	end
-	wasFull = isFull
 end
 
 RunService.RenderStepped:Connect(function(deltaTime)

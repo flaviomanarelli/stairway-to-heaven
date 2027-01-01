@@ -57,4 +57,30 @@ function Fruits.load(kinds: { Kind }, counts: Counts): number
 	return load
 end
 
+-- Poe uma fruta no inventario, mudando `counts`. Com espaco, toda fruta entra. Cheio, ela entra
+-- no lugar da pior, se for melhor. O segundo valor e a raridade que saiu.
+function Fruits.take(
+	kinds: { Kind },
+	counts: Counts,
+	kind: number,
+	slots: number
+): (boolean, number?)
+	if Fruits.count(counts) < slots then
+		counts[kind] += 1
+		return true, nil
+	end
+	local worst: number? = nil
+	for index, amount in counts do
+		if amount > 0 and (worst == nil or kinds[index].value < kinds[worst].value) then
+			worst = index
+		end
+	end
+	if worst == nil or kinds[kind].value <= kinds[worst].value then
+		return false, nil
+	end
+	counts[worst] -= 1
+	counts[kind] += 1
+	return true, worst
+end
+
 return Fruits

@@ -2,6 +2,8 @@
 
 Concept versão 6, de 31 de dezembro de 2026. Itens com **[confirmar]** são propostas ainda não aprovadas pelo dono do jogo. Não programe um item marcado sem perguntar.
 
+**Ajuste na versão 6, em 1º de janeiro de 2027:** recolher é sempre bom. Com o inventário cheio, a fruta melhor entra no lugar da pior.
+
 **O que mudou da versão 5:** ao quebrar o teto, o jogador escolhe entre repetir o andar, com a força original e mais velocidade, ou seguir para o próximo. A velocidade deixa de ser fixa, e os andares crescem com a altura.
 
 **O que mudou da versão 4:** inventário de 15 espaços, meta de 18 mil no andar 1, primeiras rachaduras já no primeiro disparo, e regras para energia excedente, números abreviados e disparos dos outros. As metas dos andares 2 a 10 serão recalculadas.
@@ -14,6 +16,10 @@ Concept versão 6, de 31 de dezembro de 2026. Itens com **[confirmar]** são pro
 - **Gênero e público:** progressão, para todas as idades. Visual cartunesco, sem ferimento, sangue ou armas realistas. O canhão é um brinquedo de festa: atira frutas e espirra suco colorido.
 - **O que o jogador faz a cada 30 segundos:** corre pelo andar escolhendo frutas, sobe a escada, dispara o canhão, vê o teto rachar e desce pelo escorregador para buscar mais.
 - **Por que ele volta amanhã:** quer ver o próximo andar, suas frutas novas e chegar ao céu.
+
+### Princípio: recolher é sempre bom
+
+A criança é atraída pela melancia e captura tudo o que estiver no caminho. **Nenhuma fruta recolhida pode impedir ou piorar a captura de outra melhor.** Toda regra nova de coleta precisa respeitar isto.
 
 ### Ciclo principal
 
@@ -56,8 +62,8 @@ Exemplo: 9 maçãs (9 × 1), 5 bananas (5 × 3) e 1 melancia (1 × 10) enchem os
 - 60 frutas visíveis por jogador. O andar começa com 42 baixas, 15 médias e 3 altas.
 - Uma fruta recolhida reaparece em outro ponto do andar 2 segundos depois, com a raridade sorteada de novo em 70/25/5. Assim não dá para recolher só as raras.
 - O servidor sorteia tipo e posição.
-- Encostar recolhe, a até 3 studs. Quem quer guardar espaço para as melhores desvia das comuns.
-- A raridade se reconhece pela forma, pelo tamanho e pelo brilho, não só pela cor: baixa sem efeito, média um pouco maior com brilho leve, alta maior com um facho de luz visível de longe.
+- Encostar recolhe, a até 3 studs. Não é preciso desviar de nenhuma: as comuns nunca tiram o lugar das melhores.
+- A raridade se reconhece pela forma, pelo tamanho e pelo brilho, não só pela cor: baixa sem efeito, média um pouco maior com brilho leve, alta maior com um facho de luz que chama a atenção de qualquer ponto do andar.
 
 | Raridade | Chance | Valor na carga |
 | --- | --- | --- |
@@ -66,9 +72,14 @@ Exemplo: 9 maçãs (9 × 1), 5 bananas (5 × 3) e 1 melancia (1 × 10) enchem os
 | Alta | 5% | 10 |
 
 ### Inventário
-- 15 espaços, somando todas as frutas. O tamanho é fixo nesta versão. Com mais espaço, cabe fruta demais e escolher deixa de compensar.
-- A interface mostra as 3 frutas do andar com a quantidade de cada uma, o total de espaços, a carga e a energia prevista (carga × força).
-- Inventário cheio: a fruta continua no chão, a interface avisa e uma trilha leva até a escada.
+- 15 espaços, somando todas as frutas. O tamanho é fixo nesta versão. Com mais espaço, cabe fruta demais e buscar as raras deixa de compensar.
+- Com espaço, toda fruta encostada entra, sem exceção.
+- Com o inventário cheio, a fruta melhor sempre entra no lugar da pior. A que sai desaparece; não volta ao chão.
+- A troca parece um ganho: a fruta que entrou ganha destaque e a carga sobe na tela. A que sai some de forma discreta.
+- Com o inventário cheio, encostar em fruta igual ou pior não faz nada: sem som, sem aviso, e ela continua no chão.
+- O aviso de inventário cheio aparece uma vez a cada enchimento, junto com a trilha até a escada.
+- A interface separa duas ideias: **quantas frutas cabem** (12/15) e **o poder da mochila** (carga). A carga é o número de maior destaque e sobe com animação a cada fruta.
+- Mostra também as 3 frutas do andar com a quantidade de cada uma e a energia prevista (carga × força).
 - O canhão esvazia o inventário a cada disparo.
 - Sem álbum, venda ou troca nesta versão.
 
@@ -145,7 +156,7 @@ O ganho do renascimento ainda não foi definido.
 - Minas aparecem a partir do andar 2, piscam e fazem som de aviso. Nunca ficam na escada, no escorregador nem perto do ponto de chegada.
 - Depois de voltar ao andar, o jogador fica 3 segundos imune.
 
-A graça está na escolha: encher rápido com frutas comuns, ou andar mais atrás das raras com o risco de pisar em uma mina.
+A graça está na escolha: disparar logo que encher, ou andar mais atrás das raras, trocando as comuns por elas, com o risco de pisar em uma mina.
 
 ### Regras de segurança
 - O servidor decide coleta, raridade, força, inventário, energia, disparo e andar.
@@ -201,7 +212,7 @@ A tabela é de um jogador que escolhe as frutas, sem mina, queda ou pausa. Nos a
 
 **Balanceamento de repetir:** em uma simulação dos 10 andares, com 3 disparos no andar 1 subindo até 8 no andar 10, o tempo total até o céu fica entre 34,6 e 35,2 minutos para quem repete o andar 1 de zero a cinco vezes. O melhor caso é repetir 2 vezes. Repetir é uma escolha de estilo, não obrigação nem erro. Com andares do mesmo tamanho, repetir só faria perder tempo.
 
-**Escolher compensa:** no andar 1, quem prefere as raras leva em média carga 45, gasta cerca de 10 segundos recolhendo e quase sempre termina em 3 disparos. Quem pega o que está mais perto leva 29 em cerca de 6 segundos e, na maioria das vezes, precisa de 4. No total, escolher é cerca de 10% mais rápido. Com 25 espaços, o ganho sumia.
+**Buscar as raras compensa:** no andar 1, em uma simulação com a troca, quem vai atrás das melancias e continua trocando de 5 a 10 segundos depois de encher leva carga de 50 a 60 e termina em cerca de 85 segundos, com 2 ou 3 disparos. Quem pega o que está mais perto e sobe ao encher leva carga 29 e termina em cerca de 99, com 3 ou 4. Ficar 20 segundos trocando já não compensa: o tempo volta a 99.
 
 Números aparecem inteiros até 9.999. Daí em diante, abreviados com no máximo uma casa decimal, sempre arredondada para baixo: 8.850, 25 mil, 12,2 mil, 1,2 mi.
 
@@ -283,8 +294,7 @@ Não programar sem nova decisão.
 
 - **Metas dos andares 2 a 10:** recalcular para 15 espaços e para os andares maiores antes de fazer o andar 2. Mirar em 3 disparos nos primeiros andares e até 8 no último.
 - **Disparo de 1 fruta rearma a escada:** dá para ganhar força quase sem recolher. No andar 1 é mais lento que jogar normalmente. Rever junto com os dados salvos.
-- **Motivo para voltar amanhã:** o jogo simulado dura poucos minutos (cerca de 16 na versão 4, a recalcular) e nada vem depois do andar 10. Repetir andares ajuda, mas ainda falta algo depois do céu. A direção é renascer com um ganho novo ou abrir um novo mundo. Definir o ganho antes de fazer os andares 4 a 10. Aumentar o inventário não serve, porque escolher frutas deixaria de compensar.
-- **Fruta rara com inventário cheio:** hoje ela fica no chão. Ideia: trocar por uma comum. Observar no teste se isso frustra.
+- **Motivo para voltar amanhã:** o jogo simulado dura poucos minutos (cerca de 16 na versão 4, a recalcular) e nada vem depois do andar 10. Repetir andares ajuda, mas ainda falta algo depois do céu. A direção é renascer com um ganho novo ou abrir um novo mundo. Definir o ganho antes de fazer os andares 4 a 10. Aumentar o inventário não serve, porque buscar as raras deixaria de compensar.
 - **Força ao sair e entrar:** os degraus já usados na subida não são salvos, então sair e entrar os rearma sem disparo. Decidir junto com os dados salvos.
 - **Checagem de velocidade:** obrigatória antes de abrir ao público.
 - **Server Authority:** recusado por enquanto. Reavaliar antes de placar ou trocas.

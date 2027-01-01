@@ -11,9 +11,8 @@ local Fruits = require(ReplicatedStorage.Shared.Logic.Fruits)
 local FruitsView = {}
 
 export type Callbacks = {
-	hasRoom: () -> boolean,
+	wouldTake: (kind: number) -> boolean,
 	onTaken: (kind: number) -> (),
-	onFull: () -> (),
 }
 type Item = {
 	kind: number,
@@ -123,14 +122,14 @@ function FruitsView.update(deltaTime: number, playerPosition: Vector3?, callback
 			local bob = math.sin(clock * feedback.bobsPerSecond * 2 * math.pi + item.phase)
 			local turn = clock * feedback.turnsPerSecond * 2 * math.pi + item.phase
 			draw(item, feedback.bobHeight * (1 + bob), turn, 1)
+			FruitShapes.attract(item.shape, item.position, clock)
 			if playerPosition and isTouching(item, playerPosition) then
-				if callbacks.hasRoom() then
+				-- Fruta que nao entra e ignorada em silencio
+				if callbacks.wouldTake(item.kind) then
 					item.mode = "hop"
 					item.modeTime = 0
 					unconfirmed[item.kind] += 1
 					callbacks.onTaken(item.kind)
-				else
-					callbacks.onFull()
 				end
 			end
 		elseif item.mode == "hop" then

@@ -60,7 +60,6 @@ return table.freeze({
 		placementAttempts = 200,
 		respawnSeconds = 2,
 		respawnAwayFromPlayer = 15,
-		-- Menor que metade da distancia entre frutas: da para desviar das comuns
 		pickupRadius = 3,
 		-- Altura maxima do jogador acima do piso para recolher
 		pickupHeight = 8,
@@ -80,8 +79,15 @@ return table.freeze({
 		bobHeight = 0.35,
 		bobsPerSecond = 0.6,
 		turnsPerSecond = 0.25,
-		hudPulseScale = 1.2,
+		hudPulseScale = 1.1,
 		hudPulseSeconds = 0.25,
+		-- A carga sobe contando ate o valor novo; a fruta que entra em uma troca brilha mais
+		loadCountSeconds = 0.4,
+		loadPulseScale = 1.25,
+		gainSeconds = 0.9,
+		swapPulseScale = 1.2,
+		swapGlowSeconds = 0.7,
+		swapFadeSeconds = 0.5,
 		noticeSeconds = 2.5,
 	}),
 
@@ -177,8 +183,14 @@ return table.freeze({
 			body = "35B84B",
 			stripe = "0C5A2A",
 			beam = "FF4F8B",
-			beamHeight = 32,
-			beamWidth = 2.4,
+			-- Quase ate o teto, para aparecer por cima da escada e do escorregador
+			beamHeight = 92,
+			beamWidth = 3,
+			beamFullDistance = 50,
+			beamPulse = 0.25,
+			silhouette = "35E05A",
+			silhouetteStrength = 0.8,
+			beamPulsesPerSecond = 0.8,
 		}),
 	}),
 
@@ -240,13 +252,23 @@ return table.freeze({
 		towardCeiling = 0.3,
 		belowCeiling = 45,
 		-- Pixels do topo cobertos pela interface: a explosao fica centrada no que sobra
-		hudPixels = 190,
+		hudPixels = 230,
+		lowScreenHudPixels = 110,
 	}),
 
 	SpawnCamera = table.freeze({
 		holdSeconds = 0.5,
 		distance = 12,
 		height = 5,
+		-- No celular em pe a tela e estreita: de mais longe e do alto cabem mais frutas
+		narrowDistance = 22,
+		narrowHeight = 11,
+	}),
+
+	-- Tamanho da tela, em pixels, que muda a interface
+	Screen = table.freeze({
+		-- Mais baixa que isto (celular deitado), a interface vira uma faixa no topo
+		lowHeight = 500,
 	}),
 
 	-- Quantas vezes por segundo o servidor le a posicao dos jogadores
